@@ -3,19 +3,21 @@
 
 FROM node:24-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json yarn.lock .yarnrc.yml ./
+RUN npm install -gy corepack && \
+    corepack enable && \
+    yarn install --immutable
 
 # One-shot migration image (used by the `migrate` compose service).
 FROM deps AS migrate
 COPY prisma7.config.ts ./
 COPY prisma ./prisma
-CMD ["npx", "prisma", "migrate", "deploy"]
+CMD ["yarn", "prisma", "migrate", "deploy", "--config", "prisma7.config.ts"]
 
 FROM deps AS build
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN npx prisma generate && npm run build
+RUN yarn prisma generate --config prisma7.config.ts && yarn build
 
 FROM node:24-alpine AS runner
 WORKDIR /app

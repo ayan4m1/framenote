@@ -4,16 +4,18 @@
 
 FROM node:24-slim AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json yarn.lock .yarnrc.yml ./
+RUN npm install -gy corepack && \
+    corepack enable && \
+    yarn install --immutable
 
 FROM deps AS build
 COPY . .
-RUN npx prisma generate \
+RUN yarn prisma generate --config prisma7.config.ts \
  && npx esbuild src/worker/index.ts \
       --bundle --platform=node --target=node24 --format=esm \
       --packages=external --outfile=dist/worker.mjs \
- && npm prune --omit=dev
+ && yarn workspaces focus --all --production
 
 FROM node:24-slim AS runner
 RUN apt-get update \
