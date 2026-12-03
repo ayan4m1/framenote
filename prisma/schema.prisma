@@ -1,0 +1,13 @@
+// Prisma schema: https://pris.ly/d/prisma-schema
+// The connection URL lives in prisma7.config.ts (DATABASE_URL).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Add models here, then run `npm run db:migrate` to create a migration.

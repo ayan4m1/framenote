@@ -1,0 +1,35 @@
+{
+	auto_https off
+}
+
+:80 {
+	# tusd -> web hook endpoint is internal to the compose network only.
+	handle /api/hooks/* {
+		respond 404
+	}
+
+	# Resumable uploads (tus). Don't buffer; stream straight to tusd.
+	handle /files/* {
+		reverse_proxy tusd:8080 {
+			flush_interval -1
+		}
+	}
+
+	# Processed media: MP4 (faststart), poster.jpg, sprite.jpg.
+	# file_server handles HTTP Range requests, which <video> seeking needs.
+	handle_path /media/* {
+		# Optional: only serve media to holders of a valid share-link cookie.
+		# forward_auth web:3000 {
+		# 	uri /api/media-auth
+		# }
+		header Cache-Control "private, max-age=31536000, immutable"
+		root * /srv/media
+		file_server
+	}
+
+	# Everything else is the Next.js app (pages, API, SSE).
+	handle {
+		encode zstd gzip
+		reverse_proxy web:3000
+	}
+}

@@ -1,0 +1,5 @@
+services:
+  db:
+    ports:
+      # Host access for `prisma migrate dev` / Studio; localhost only.
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'

@@ -1,0 +1,133 @@
+name: framenote
+
+# Shared env for every container that talks to Postgres or the media volumes.
+x-app-env: &app-env
+  DATABASE_URL: postgres://framenote:${POSTGRES_PASSWORD:-framenote}@db:5432/framenote
+  MEDIA_DIR: /srv/media
+  UPLOAD_DIR: /srv/uploads
+
+services:
+  # Aggregate services at single origin to handle CORS issues
+  gateway:
+    image: caddy:2-alpine
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+      - caddy-data:/data
+    depends_on:
+      web:
+        condition: service_healthy
+      tusd:
+        condition: service_started
+    restart: unless-stopped
+
+  # Next.js (App Router, output: "standalone"): pages, route handlers, SSE.
+  web:
+    build:
+      dockerfile: web.Dockerfile
+      target: runner
+    environment:
+      <<: *app-env
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  # Background jobs (pg-boss on Postgres): ffprobe/ffmpeg transcode, poster,
+  # timeline thumbnail sprite, cleanup.
+  worker:
+    build:
+      dockerfile: worker.Dockerfile
+    environment: *app-env
+    volumes:
+      - media:/srv/media
+      - uploads:/srv/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      init-volumes:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Resumable uploads (tus protocol). Hooks call back into the Next.js app:
+  #   pre-create  -> authorize upload, set upload ID = version ID
+  #   post-finish -> enqueue the transcode job
+  tusd:
+    image: tusproject/tusd:latest # pin to a specific v2.x tag
+    command:
+      - -upload-dir=/srv/uploads
+      - -base-path=/files/
+      - -behind-proxy
+      - -disable-cors
+      - -max-size=21474836480 # 20 GiB
+      - -hooks-http=http://web:3000/api/hooks/tusd
+      - -hooks-enabled-events=pre-create,post-finish
+    volumes:
+      - uploads:/srv/uploads
+    depends_on:
+      web:
+        condition: service_healthy
+      init-volumes:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: framenote
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-framenote}
+      POSTGRES_DB: framenote
+    volumes:
+      # Postgres 18+ images expect the volume at /var/lib/postgresql
+      - pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U framenote -d framenote']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # One-shot: apply Prisma migrations before web/worker start.
+  migrate:
+    build:
+      dockerfile: web.Dockerfile
+      target: migrate
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  # One-shot: make the shared volumes writable by the node (worker) and tusd
+  # users, both uid 1000. Dev convenience; tighten for production.
+  init-volumes:
+    image: busybox:1.37
+    command: >
+      sh -c "mkdir -p /srv/media /srv/uploads &&
+             chown -R 1000:1000 /srv/media /srv/uploads &&
+             chmod -R u+rwX,g+rwX /srv/media /srv/uploads"
+    volumes:
+      - media:/srv/media
+      - uploads:/srv/uploads
+    restart: 'no'
+
+volumes:
+  pg-data:
+  media:
+  uploads:
+  caddy-data:
