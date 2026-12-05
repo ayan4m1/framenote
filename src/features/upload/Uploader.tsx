@@ -1,0 +1,100 @@
+'use client';
+
+import Link from 'next/link';
+import { useRef, useState } from 'react';
+import { useTusUploads, type UploadItem } from './useTusUploads';
+import styles from './Uploader.module.css';
+
+export function Uploader() {
+  const { items, add, pause, resume } = useTusUploads();
+  const input = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+
+  return (
+    <div className={styles.uploader}>
+      <div
+        className={styles.dropzone}
+        data-dragging={dragging || undefined}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          add(event.dataTransfer.files);
+        }}
+      >
+        <p>Drop video files here</p>
+        <button type="button" onClick={() => input.current?.click()}>
+          Choose files
+        </button>
+        <input
+          ref={input}
+          type="file"
+          accept="video/*"
+          multiple
+          hidden
+          onChange={(event) => {
+            if (event.target.files) add(event.target.files);
+            event.target.value = '';
+          }}
+        />
+      </div>
+
+      {items.length > 0 && (
+        <ul className={styles.list}>
+          {items.map((item) => (
+            <UploadRow
+              key={item.key}
+              item={item}
+              onPause={() => pause(item.key)}
+              onResume={() => resume(item.key)}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function UploadRow({
+  item,
+  onPause,
+  onResume
+}: {
+  item: UploadItem;
+  onPause: () => void;
+  onResume: () => void;
+}) {
+  const percent = Math.round(item.progress * 100);
+
+  return (
+    <li className={styles.item} data-state={item.state}>
+      <div className={styles.itemHeader}>
+        <span className={styles.name}>{item.name}</span>
+        <span className={styles.meta}>
+          {item.state === 'done' && item.videoId && (
+            <Link href={`/videos/${item.videoId}`}>Open</Link>
+          )}
+          {item.state === 'uploading' && (
+            <>
+              {percent}%
+              <button type="button" onClick={onPause}>
+                Pause
+              </button>
+            </>
+          )}
+          {(item.state === 'paused' || item.state === 'error') && (
+            <button type="button" onClick={onResume}>
+              {item.state === 'error' ? 'Retry' : 'Resume'}
+            </button>
+          )}
+        </span>
+      </div>
+      <progress max={100} value={percent} className={styles.progress} />
+      {item.error && <p className={styles.error}>{item.error}</p>}
+    </li>
+  );
+}

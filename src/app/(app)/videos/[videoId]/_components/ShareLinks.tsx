@@ -1,0 +1,110 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import type { ActionResult } from '@/lib/action-result';
+import type { ShareLinkSummary } from '@/lib/dal/videos';
+import type { ShareLinkExpiry } from '@/lib/validation';
+import styles from '../video.module.css';
+
+const EXPIRY_OPTIONS: { value: ShareLinkExpiry; label: string }[] = [
+  { value: '7d', label: 'Expires in 7 days' },
+  { value: '1d', label: 'Expires in 1 day' },
+  { value: '30d', label: 'Expires in 30 days' },
+  { value: 'never', label: 'Never expires' }
+];
+
+// Dates render on server and client, so format in UTC to avoid hydration
+// mismatches across time zones.
+const formatDate = (date: Date) => date.toISOString().slice(0, 10);
+
+export function ShareLinks({
+  links,
+  create,
+  revoke
+}: {
+  links: ShareLinkSummary[];
+  create: (expiry: ShareLinkExpiry) => Promise<ActionResult>;
+  revoke: (id: number) => Promise<ActionResult>;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [expiry, setExpiry] = useState<ShareLinkExpiry>('7d');
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState<number | null>(null);
+
+  const run = (write: () => Promise<ActionResult>) =>
+    startTransition(async () => {
+      const result = await write();
+      setError(result.ok ? null : result.error);
+    });
+
+  return (
+    <section className={styles.share}>
+      <h2>Share links</h2>
+      <p className={styles.hint}>
+        Anyone with a link can watch the video and read its annotations.
+      </p>
+
+      <div className={styles.shareCreate}>
+        <select
+          value={expiry}
+          onChange={(event) => setExpiry(event.target.value as ShareLinkExpiry)}
+        >
+          {EXPIRY_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => run(() => create(expiry))}
+        >
+          Create link
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
+
+      {links.length > 0 && (
+        <ul className={styles.shareList}>
+          {links.map((link) => {
+            const path = `/share/${link.token}`;
+            return (
+              <li key={link.id}>
+                <code title={path}>{path.slice(0, 20)}…</code>
+                <span className={styles.hint}>
+                  {link.expiresAt
+                    ? `Expires ${formatDate(link.expiresAt)}`
+                    : 'No expiry'}
+                </span>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(
+                      new URL(path, window.location.origin).toString()
+                    );
+                    setCopied(link.id);
+                  }}
+                >
+                  {copied === link.id ? 'Copied' : 'Copy'}
+                </button>
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={pending}
+                  onClick={() => run(() => revoke(link.id))}
+                >
+                  Revoke
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

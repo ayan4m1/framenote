@@ -1,0 +1,41 @@
+'use client';
+
+import { formatMs } from '@/lib/time';
+import { usePlayer } from './PlayerProvider';
+import { Scrubber, type ScrubberMarker } from './Scrubber';
+import styles from './player.module.css';
+
+export function PlayerControls({
+  videoId,
+  aspectRatio,
+  markers,
+  onMarkerClick
+}: {
+  videoId: string;
+  aspectRatio: number;
+  markers?: ScrubberMarker[];
+  onMarkerClick?: (id: number) => void;
+}) {
+  const { paused, toggle, currentMs, durationMs } = usePlayer();
+
+  return (
+    <div className={styles.controls}>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={paused ? 'Play' : 'Pause'}
+      >
+        {paused ? '▶' : '❚❚'}
+      </button>
+      <span className={styles.time}>
+        {formatMs(currentMs)} / {formatMs(durationMs)}
+      </span>
+      <Scrubber
+        videoId={videoId}
+        aspectRatio={aspectRatio}
+        markers={markers}
+        onMarkerClick={onMarkerClick}
+      />
+    </div>
+  );
+}

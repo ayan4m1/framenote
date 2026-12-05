@@ -3,3 +3,30 @@ services:
     ports:
       # Host access for `prisma migrate dev` / Studio; localhost only.
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+
+  tusd:
+    ports:
+      # Host access for `next dev`, which proxies /files/* here; localhost only.
+      - '127.0.0.1:${TUSD_PORT:-1080}:8080'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    # Same flags as docker-compose.yml, but hooks go to `next dev` on the host.
+    command:
+      - -upload-dir=/srv/uploads
+      - -base-path=/files/
+      - -behind-proxy
+      - -disable-cors
+      - -max-size=21474836480 # 20 GiB
+      - -hooks-http=http://host.docker.internal:3000/api/hooks/tusd
+      - -hooks-enabled-events=pre-create,post-finish
+
+  # Stands in for the gateway's /media handler under `next dev`: static files
+  # with Range support (needed for <video> seeking); localhost only.
+  media:
+    image: caddy:2-alpine
+    command: caddy file-server --root /srv/media --listen :80
+    ports:
+      - '127.0.0.1:${MEDIA_PORT:-1081}:80'
+    volumes:
+      - media:/srv/media:ro
+    restart: unless-stopped

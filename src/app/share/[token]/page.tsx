@@ -1,0 +1,42 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import { AnnotationWorkspace } from '@/features/annotations/AnnotationWorkspace';
+import { listAnnotations } from '@/lib/dal/annotations';
+import { getSharedVideo } from '@/lib/dal/videos';
+import styles from './share.module.css';
+
+export const metadata: Metadata = {
+  title: 'Shared video · Framenote',
+  robots: { index: false }
+};
+
+// Public, read-only view for anyone holding a valid share token.
+export default function SharePage({ params }: PageProps<'/share/[token]'>) {
+  return (
+    <main className={styles.main}>
+      <Suspense fallback={<div className={styles.skeleton} />}>
+        <SharedVideo params={params} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function SharedVideo({
+  params
+}: {
+  params: PageProps<'/share/[token]'>['params'];
+}) {
+  const { token } = await params;
+  const video = await getSharedVideo(token);
+  if (!video || video.status !== 'READY') notFound();
+
+  const annotations = await listAnnotations(video.id);
+
+  return (
+    <>
+      <h1 className={styles.title}>{video.title}</h1>
+      <AnnotationWorkspace video={video} annotations={annotations} />
+    </>
+  );
+}

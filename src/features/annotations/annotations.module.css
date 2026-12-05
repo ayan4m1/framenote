@@ -1,0 +1,183 @@
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.main {
+  min-width: 0;
+}
+
+/* Same aspect ratio as the video, capped to 70vh tall, so the overlay and
+   the frame line up exactly. */
+.stage {
+  position: relative;
+  width: min(100%, calc(70vh * var(--aspect)));
+  aspect-ratio: var(--aspect);
+  margin: 0 auto;
+  background: #000;
+  user-select: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.overlay[data-readonly] {
+  cursor: pointer;
+}
+
+.box {
+  position: absolute;
+  padding: 0;
+  border: 2px solid var(--annotation);
+  border-radius: 2px;
+  background: rgb(250 204 21 / 0.12);
+  cursor: pointer;
+}
+
+.box[data-selected] {
+  border-width: 3px;
+  background: rgb(250 204 21 / 0.25);
+}
+
+.box[data-pending],
+.box[data-draft] {
+  border-style: dashed;
+}
+
+.box[data-draft] {
+  pointer-events: none;
+}
+
+.boxLabel {
+  position: absolute;
+  left: -2px;
+  bottom: 100%;
+  max-width: 240px;
+  padding: 2px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--annotation);
+  color: #000;
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.formTitle {
+  font-size: 1rem;
+}
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.inline input {
+  width: 80px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.hint {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.error {
+  font-size: 0.875rem;
+  color: var(--danger);
+}
+
+.list ol {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.listTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+
+.count {
+  min-width: 1.5em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.item[data-selected] {
+  border-color: var(--annotation);
+}
+
+.item[data-pending] {
+  opacity: 0.6;
+}
+
+.itemBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+.itemTime {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.itemNote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

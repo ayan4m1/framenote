@@ -1,0 +1,69 @@
+import { z } from 'zod';
+
+const unit = z.number().min(0).max(1);
+
+export const annotationNote = z
+  .string()
+  .trim()
+  .min(1, 'Note can’t be empty.')
+  .max(2000, 'Note must be 2000 characters or fewer.');
+
+export const annotationInput = z
+  .object({
+    startMs: z.number().int().min(0),
+    endMs: z.number().int().min(0).nullable(),
+    // Box position/size as fractions of the video frame (0..1), so they hold
+    // at any render size.
+    x: unit,
+    y: unit,
+    width: unit,
+    height: unit,
+    note: annotationNote
+  })
+  .refine((a) => a.endMs === null || a.endMs >= a.startMs, {
+    message: 'End must be after start',
+    path: ['endMs']
+  })
+  .refine((a) => a.x + a.width <= 1.0001 && a.y + a.height <= 1.0001, {
+    message: 'Box must be inside the frame'
+  });
+
+export type AnnotationInput = z.infer<typeof annotationInput>;
+
+export const emailInput = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email('Enter a valid email address.'));
+
+// bcrypt only looks at the first 72 bytes, so longer passwords would be
+// silently truncated; reject them instead.
+export const passwordInput = z
+  .string()
+  .min(8, 'Password must be at least 8 characters.')
+  .refine(
+    (password) => new TextEncoder().encode(password).length <= 72,
+    'Password must be 72 bytes or fewer.'
+  );
+
+export const newUserInput = z.object({
+  email: emailInput,
+  name: z
+    .string()
+    .trim()
+    .max(100, 'Name must be 100 characters or fewer.')
+    .optional()
+    .transform((name) => name || null),
+  password: passwordInput
+});
+
+export type NewUserInput = z.input<typeof newUserInput>;
+
+export const videoTitle = z
+  .string()
+  .trim()
+  .min(1, 'Title can’t be empty.')
+  .max(200, 'Title must be 200 characters or fewer.');
+
+export const shareLinkExpiry = z.enum(['never', '1d', '7d', '30d']);
+export type ShareLinkExpiry = z.infer<typeof shareLinkExpiry>;

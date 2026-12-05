@@ -1,0 +1,120 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.titleWrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: 1.5rem;
+}
+
+/* Looks like plain heading text until hovered. */
+.titleButton {
+  display: block;
+  max-width: 100%;
+  padding: 2px 6px;
+  margin-left: -7px;
+  border-color: transparent;
+  background: none;
+  font-weight: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.titleButton:hover,
+.titleButton:focus-visible {
+  border-color: var(--border);
+  cursor: text;
+}
+
+.titleInput {
+  width: 100%;
+  padding: 2px 6px;
+  margin-left: -7px;
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+
+.skeleton {
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 48px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.message a {
+  color: var(--accent);
+}
+
+.message[data-status='FAILED'] {
+  color: var(--danger);
+}
+
+.errorDetail {
+  max-width: 100%;
+  overflow-x: auto;
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.share {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.share h2 {
+  font-size: 1rem;
+}
+
+.shareCreate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shareList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shareList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.hint {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.error {
+  font-size: 0.875rem;
+  color: var(--danger);
+}

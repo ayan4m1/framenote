@@ -1,0 +1,35 @@
+// Shared by the Next.js app (producer) and the worker (consumer). Must not
+// import server-only or next/* modules, since the worker is bundled separately.
+import { PgBoss } from 'pg-boss';
+
+export const QUEUES = {
+  processVideo: 'process-video',
+  deleteMedia: 'delete-media',
+  pruneRateLimits: 'prune-rate-limits'
+} as const;
+
+export type ProcessVideoJob = { videoId: string };
+export type DeleteMediaJob = { videoId: string };
+
+export function createBoss(options: { maintenance: boolean }) {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error('DATABASE_URL is not set');
+  // Only the worker runs pg-boss maintenance; the web app just sends jobs.
+  return new PgBoss({
+    connectionString,
+    supervise: options.maintenance,
+    schedule: options.maintenance
+  });
+}
+
+export async function ensureQueues(boss: PgBoss) {
+  // create_queue is ON CONFLICT DO NOTHING, so this is safe on every boot.
+  // Failures are recorded on the video (status FAILED) rather than retried;
+  // long transcodes need well over the default 15 minute expiry.
+  await boss.createQueue(QUEUES.processVideo, {
+    retryLimit: 0,
+    expireInSeconds: 6 * 60 * 60
+  });
+  await boss.createQueue(QUEUES.deleteMedia, { retryLimit: 3 });
+  await boss.createQueue(QUEUES.pruneRateLimits);
+}
