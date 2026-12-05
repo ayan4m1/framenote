@@ -11,10 +11,12 @@ RUN npm install -gy corepack && \
 
 FROM deps AS build
 COPY . .
-RUN yarn prisma generate --config prisma7.config.ts \
- && npx esbuild src/worker/index.ts \
+# dist/create-user.mjs is the account CLI (scripts/create-user.ts), for
+# `docker compose exec worker node dist/create-user.mjs <email>`.
+RUN yarn prisma generate \
+ && npx esbuild worker=src/worker/index.ts create-user=scripts/create-user.ts \
       --bundle --platform=node --target=node24 --format=esm \
-      --packages=external --outfile=dist/worker.mjs \
+      --packages=external --outdir=dist --out-extension:.js=.mjs \
  && yarn workspaces focus --all --production
 
 FROM node:24-slim AS runner
