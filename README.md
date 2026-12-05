@@ -1,36 +1,187 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Framenote
 
-## Getting Started
+A self-hosted video review app: upload videos, let the server transcode them, then annotate and share them. It is a [Next.js](https://nextjs.org) app backed by Postgres, with resumable uploads via [tusd](https://github.com/tus/tusd) and an ffmpeg worker, all wired together with Docker Compose.
 
-First, run the development server:
+## How the Docker Compose setup works
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+`docker-compose.yml` defines the whole stack. Only the gateway is exposed to the host; everything else talks over the internal compose network.
+
+| Service        | Image / build                       | Role                                                                                                                                              |
+| -------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `gateway`      | `caddy:2-alpine`                    | Single public entry point (host port `WEB_PORT`, default `8080`). Routes requests to the other services so the browser sees one origin (no CORS). |
+| `web`          | `web.Dockerfile` (`runner` target)  | The Next.js app (standalone output): pages, API routes, SSE, and the tusd hook endpoint.                                                          |
+| `tusd`         | `tusproject/tusd`                   | Receives resumable uploads (tus protocol, up to 20 GiB) into the `uploads` volume.                                                                |
+| `worker`       | `worker.Dockerfile`                 | Background jobs via pg-boss: ffprobe/ffmpeg transcode, poster frame, timeline thumbnail sprite, cleanup. Writes results to the `media` volume.    |
+| `db`           | `postgres:18-alpine`                | The database. Also the job queue (pg-boss).                                                                                                       |
+| `migrate`      | `web.Dockerfile` (`migrate` target) | One-shot: runs `prisma migrate deploy`.                                                                                                           |
+| `init-volumes` | `busybox`                           | One-shot: creates the media/upload directories and makes them writable by uid 1000 (the `node` and `tusd` users).                                 |
+
+### Request routing (`Caddyfile`)
+
+| Path            | Goes to                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `/files/*`      | `tusd` (streamed, not buffered)                                                                 |
+| `/media/*`      | Served directly from the `media` volume by Caddy, with HTTP Range support so `<video>` can seek |
+| `/api/hooks/*`  | Blocked (`404`). The tusd → web hook is only reachable inside the compose network               |
+| everything else | `web` (Next.js)                                                                                 |
+
+### Upload and processing flow
+
+1. The browser uploads a file to `/files/` with tus-js-client. Caddy proxies it to `tusd`.
+2. tusd calls `http://web:3000/api/hooks/tusd`:
+   - `pre-create`: the app authorizes the upload and sets the upload ID.
+   - `post-finish`: the app enqueues a transcode job in pg-boss.
+3. The `worker` picks up the job, reads the raw upload from the `uploads` volume, and writes the processed MP4, `poster.jpg` and `sprite.jpg` to the `media` volume.
+4. Caddy serves the processed files from `/media/*`.
+
+### Startup order
+
+Compose enforces the dependencies, so a plain `docker compose up` starts things in the right order:
+
+```
+db (healthy) ──► migrate (completed) ──► web (healthy) ──► tusd ──► gateway
+                                    └──► worker
+init-volumes (completed) ──► worker, tusd
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`web` reports healthy once `GET /api/health` responds. Migrations run on every `up`, so new migrations are applied automatically after you pull and rebuild.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Volumes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Volume       | Contents                                             |
+| ------------ | ---------------------------------------------------- |
+| `pg-data`    | Postgres data                                        |
+| `uploads`    | Raw tus uploads (written by tusd, read by worker)    |
+| `media`      | Processed media (written by worker, served by Caddy) |
+| `caddy-data` | Caddy state                                          |
 
-## Learn More
+## Running it
 
-To learn more about Next.js, take a look at the following resources:
+### Prerequisites
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Docker with the Compose plugin
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### 1. Configure
 
-## Deploy on Vercel
+Copy the config template to `.env` in the repository root. Compose reads it automatically.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+cp .env.default .env
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The defaults work as-is for running locally. The variables Compose uses are:
+
+| Variable            | Default                 | Purpose                                                                                                   |
+| ------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| `SESSION_SECRET`    | `changemechangeme`      | **Required**, at least 16 characters. Signs session cookies. Generate one with `openssl rand -base64 32`. |
+| `POSTGRES_PASSWORD` | `framenote`             | Postgres password. Only takes effect when the `pg-data` volume is first created.                          |
+| `PUBLIC_URL`        | `http://localhost:8080` | Public URL of the app. Session cookies are marked `Secure` when this starts with `https://`.              |
+| `WEB_PORT`          | `8080`                  | Host port the gateway listens on.                                                                         |
+| `SIGNUP_ENABLED`    | `true`                  | Set to `false` to disable `/signup` and create accounts from the CLI instead (see below).                 |
+
+`DATABASE_URL` in the template is only used by tools on the host (see [Local development](#local-development)); containers get their own from `docker-compose.yml`. Compose refuses to start if `SESSION_SECRET` is unset.
+
+### 2. Build and start
+
+```bash
+docker compose up -d --build
+```
+
+The first build takes a few minutes (it installs dependencies, builds Next.js, and bundles the worker). Check progress with:
+
+```bash
+docker compose ps
+docker compose logs -f web worker
+```
+
+### 3. Open the app
+
+Go to [http://localhost:8080](http://localhost:8080) (or whatever `PUBLIC_URL` / `WEB_PORT` you set) and sign up.
+
+### Creating users from the command line
+
+If `SIGNUP_ENABLED=false`, or you just prefer the CLI, create accounts with the bundled script in the worker container:
+
+```bash
+docker compose exec worker node dist/create-user.mjs you@example.com --name "Your Name"
+```
+
+It prompts for the password. To script it, pipe the password on stdin and add `-T`:
+
+```bash
+printf '%s\n' "$PASSWORD" | docker compose exec -T worker node dist/create-user.mjs you@example.com
+```
+
+### Common operations
+
+```bash
+# Rebuild and restart after pulling changes (migrations run automatically)
+docker compose up -d --build
+
+# Stop everything (data is kept)
+docker compose down
+
+# Stop and delete ALL data: database, uploads and processed media
+docker compose down -v
+
+# Open a psql shell
+docker compose exec db psql -U framenote framenote
+```
+
+## Local development
+
+For day-to-day work, run Next.js on the host with `next dev` and keep the supporting services in Docker. `docker-compose.dev.yml` is an override file that:
+
+- publishes Postgres on `127.0.0.1:5432` (`POSTGRES_PORT`) so Prisma on the host can reach it,
+- publishes tusd on `127.0.0.1:1080` (`TUSD_PORT`) and points its hooks at `host.docker.internal:3000` (your `next dev`),
+- adds a `media` Caddy file server on `127.0.0.1:1081` (`MEDIA_PORT`) that stands in for the gateway's `/media` handler.
+
+In development, `next.config.ts` rewrites `/files/*` to tusd and `/media/*` to the media server, so the browser still sees a single origin at `http://localhost:3000`. Override the targets with `TUSD_URL` / `MEDIA_URL` if you changed the ports.
+
+1. Copy `.env.default` to `.env` if you haven't already. Its `DATABASE_URL` points at the Postgres port published on `localhost:5432`, which is what `next dev` and Prisma on the host use. If you changed `POSTGRES_PASSWORD` or `POSTGRES_PORT`, update `DATABASE_URL` to match.
+
+2. Install dependencies and generate the Prisma client:
+
+   ```bash
+   yarn install
+   yarn db:generate
+   ```
+
+3. Start the backing services:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build db tusd media worker
+   ```
+
+   Compose also starts their dependencies (`migrate`, `init-volumes`, and the `web` container, which tusd waits on). The `gateway` isn't started, so nothing is listening on port 8080.
+
+4. Run the app:
+
+   ```bash
+   yarn dev
+   ```
+
+   and open [http://localhost:3000](http://localhost:3000).
+
+The worker runs from its container image, so rebuild it after changing worker code:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build worker
+```
+
+Other useful scripts:
+
+| Command                    | What it does                                            |
+| -------------------------- | ------------------------------------------------------- |
+| `yarn db:migrate`          | Create and apply a new migration (`prisma migrate dev`) |
+| `yarn db:studio`           | Open Prisma Studio                                      |
+| `yarn user:create <email>` | Create a user from the host                             |
+| `yarn lint`                | Run ESLint                                              |
+
+## Production notes
+
+- Set a strong, random `SESSION_SECRET` and a non-default `POSTGRES_PASSWORD` before the first start.
+- The `Caddyfile` has `auto_https off` and listens on `:80`. Either put the gateway behind a TLS-terminating proxy, or edit the `Caddyfile` to use your domain and let Caddy obtain certificates (and publish port 443). Set `PUBLIC_URL` to the `https://` URL so session cookies are marked `Secure`.
+- `tusd` uses the `latest` tag; pin a specific v2.x tag for reproducible deploys.
+- `init-volumes` makes the media and upload directories group-writable as a development convenience; tighten the permissions for production.
+- Back up the `pg-data` and `media` volumes. `uploads` only holds raw uploads that haven't been processed yet.
