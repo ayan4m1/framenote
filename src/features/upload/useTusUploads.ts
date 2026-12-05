@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Upload } from 'tus-js-client';
+import { formatBytes } from '@/lib/uploads';
 
 export type UploadItem = {
   key: string;
   name: string;
   size: number;
   progress: number;
-  state: 'uploading' | 'paused' | 'done' | 'error';
+  state: 'uploading' | 'paused' | 'done' | 'error' | 'rejected';
   videoId?: string;
   error?: string;
 };
@@ -17,7 +18,7 @@ export type UploadItem = {
 // cookie goes along and the pre-create hook can authorize the upload.
 const ENDPOINT = '/files/';
 
-export function useTusUploads() {
+export function useTusUploads(maxSize: number) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const uploads = useRef(new Map<string, Upload>());
 
@@ -31,6 +32,23 @@ export function useTusUploads() {
     (files: Iterable<File>) => {
       for (const file of files) {
         const key = crypto.randomUUID();
+
+        // tusd would refuse it anyway; fail fast instead of after creation.
+        if (file.size > maxSize) {
+          setItems((current) => [
+            ...current,
+            {
+              key,
+              name: file.name,
+              size: file.size,
+              progress: 0,
+              state: 'rejected',
+              error: `File is ${formatBytes(file.size)}; the upload limit is ${formatBytes(maxSize)}.`
+            }
+          ]);
+          continue;
+        }
+
         const upload = new Upload(file, {
           endpoint: ENDPOINT,
           chunkSize: 50 * 1024 * 1024,
@@ -74,7 +92,7 @@ export function useTusUploads() {
         });
       }
     },
-    [patch]
+    [maxSize, patch]
   );
 
   const pause = useCallback(

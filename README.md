@@ -78,8 +78,9 @@ The defaults work as-is for running locally. The variables Compose uses are:
 | `PUBLIC_URL`        | `http://localhost:8080` | Public URL of the app. Session cookies are marked `Secure` when this starts with `https://`.              |
 | `WEB_PORT`          | `8080`                  | Host port the gateway listens on.                                                                         |
 | `SIGNUP_ENABLED`    | `true`                  | Set to `false` to disable `/signup` and create accounts from the CLI instead (see below).                 |
+| `MAX_UPLOAD_SIZE`   | `209715200` (200 MB)    | **Required**. Largest video accepted, in bytes. Enforced by tusd and checked on the upload page.          |
 
-`DATABASE_URL` in the template is only used by tools on the host (see [Local development](#local-development)); containers get their own from `docker-compose.yml`. Compose refuses to start if `SESSION_SECRET` is unset.
+`DATABASE_URL` in the template is only used by tools on the host (see [Local development](#local-development)); containers get their own from `docker-compose.yml`. Compose refuses to start if `SESSION_SECRET` or `MAX_UPLOAD_SIZE` is unset.
 
 ### 2. Build and start
 

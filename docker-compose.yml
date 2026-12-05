@@ -32,6 +32,7 @@ services:
       <<: *app-env
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
     depends_on:
       db:
@@ -74,7 +75,7 @@ services:
       - -base-path=/files/
       - -behind-proxy
       - -disable-cors
-      - -max-size=21474836480 # 20 GiB
+      - -max-size=${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env} # bytes
       - -hooks-http=http://web:3000/api/hooks/tusd
       - -hooks-enabled-events=pre-create,post-finish
     volumes:

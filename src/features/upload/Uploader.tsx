@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { formatBytes } from '@/lib/uploads';
 import { useTusUploads, type UploadItem } from './useTusUploads';
 import styles from './Uploader.module.css';
 
-export function Uploader() {
-  const { items, add, pause, resume } = useTusUploads();
+export function Uploader({ maxSize }: { maxSize: number }) {
+  const { items, add, pause, resume } = useTusUploads(maxSize);
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -26,7 +27,7 @@ export function Uploader() {
           add(event.dataTransfer.files);
         }}
       >
-        <p>Drop video files here</p>
+        <p>Drop video files here (up to {formatBytes(maxSize)} each)</p>
         <button type="button" onClick={() => input.current?.click()}>
           Choose files
         </button>
@@ -93,7 +94,9 @@ function UploadRow({
           )}
         </span>
       </div>
-      <progress max={100} value={percent} className={styles.progress} />
+      {item.state !== 'rejected' && (
+        <progress max={100} value={percent} className={styles.progress} />
+      )}
       {item.error && <p className={styles.error}>{item.error}</p>}
     </li>
   );

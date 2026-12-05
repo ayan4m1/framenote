@@ -71,3 +71,7 @@
   color: var(--danger);
   font-size: 0.875rem;
 }
+
+.item[data-state='rejected'] {
+  border-color: var(--danger);
+}
