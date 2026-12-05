@@ -10,19 +10,19 @@ import {
 } from 'react';
 import type { ActionResult } from '@/lib/action-result';
 import type { AnnotationInput } from '@/lib/validation';
-import type { Annotation, AnnotationDraft } from './types';
+import type { Annotation, AnnotationDraft, AnnotationPatch } from './types';
 
 // Server actions bound to one video, passed down from the page. Omit them for
 // a read-only viewer (share links).
 export type AnnotationActions = {
   create(input: AnnotationInput): Promise<ActionResult>;
-  updateNote(id: number, note: string): Promise<ActionResult>;
+  update(id: number, patch: AnnotationPatch): Promise<ActionResult>;
   remove(id: number): Promise<ActionResult>;
 };
 
 type Change =
   | { type: 'add'; annotation: Annotation }
-  | { type: 'update'; id: number; note: string }
+  | { type: 'update'; id: number; patch: AnnotationPatch }
   | { type: 'remove'; id: number };
 
 function applyChange(annotations: Annotation[], change: Change) {
@@ -33,7 +33,7 @@ function applyChange(annotations: Annotation[], change: Change) {
       );
     case 'update':
       return annotations.map((a) =>
-        a.id === change.id ? { ...a, note: change.note, pending: true } : a
+        a.id === change.id ? { ...a, ...change.patch, pending: true } : a
       );
     case 'remove':
       return annotations.filter((a) => a.id !== change.id);
@@ -50,7 +50,7 @@ type AnnotationsContextValue = {
   error: string | null;
   clearError(): void;
   saveDraft(note: string): void;
-  updateNote(id: number, note: string): void;
+  update(id: number, patch: AnnotationPatch): void;
   remove(id: number): void;
 };
 
@@ -100,9 +100,9 @@ export function AnnotationsProvider({
         () => actions.create(input)
       );
     },
-    updateNote: (id, note) => {
+    update: (id, patch) => {
       if (!actions) return;
-      run({ type: 'update', id, note }, () => actions.updateNote(id, note));
+      run({ type: 'update', id, patch }, () => actions.update(id, patch));
     },
     remove: (id) => {
       if (!actions) return;

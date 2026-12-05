@@ -68,6 +68,44 @@
   outline: 2px solid var(--foreground);
 }
 
+/* Pause points: a thin bar across the rail with a diamond cap, so they read
+   differently from the annotation ranges above the rail. */
+.pausePoint {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 12px;
+  margin-left: -6px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.pausePoint::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 4px;
+  bottom: 0;
+  width: 2px;
+  background: var(--pause-point);
+}
+
+.pausePoint::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--pause-point);
+  transform: rotate(45deg);
+}
+
+.pausePoint:hover::after {
+  outline: 2px solid var(--foreground);
+}
+
 .preview {
   position: absolute;
   bottom: 32px;

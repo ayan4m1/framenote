@@ -4323,6 +4323,7 @@ __metadata:
     pg-boss: "npm:^12.41.0"
     prisma: "npm:7.10.1"
     react: "npm:19.3.1"
+    react-colorful: "npm:^5.9.0"
     react-dom: "npm:19.3.1"
     tsx: "npm:^4.23.15"
     tus-js-client: "npm:^4.3.1"
@@ -6322,6 +6323,16 @@ __metadata:
     defu: "npm:^6.1.7"
     destr: "npm:^2.0.5"
   checksum: 10c0/80822ef4ea7b8d600df054b790944854509efa6875cdaf32a18f1a854819e96b58d67926aeff366f4c32773b09368d71c82348b4e7efb8ad01426998d1e99c7b
+  languageName: node
+  linkType: hard
+
+"react-colorful@npm:^5.9.0":
+  version: 5.9.0
+  resolution: "react-colorful@npm:5.9.0"
+  peerDependencies:
+    react: ">=16.8.0"
+    react-dom: ">=16.8.0"
+  checksum: 10c0/ee14419c86f9df8a5abb9f1f65ad3046e4c9a592f5ac93f56fdb9b4c31ebe551dacfbaacec7301bf76f79c3d1885f83de84555ebab93fd1ea83e745a62ddb373
   languageName: node
   linkType: hard
 

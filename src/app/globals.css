@@ -7,7 +7,8 @@
   --accent: #2563eb;
   --accent-foreground: #ffffff;
   --danger: #dc2626;
-  --annotation: #facc15;
+  --annotation: #1e40af;
+  --pause-point: #facc15;
 }
 
 @media (prefers-color-scheme: dark) {

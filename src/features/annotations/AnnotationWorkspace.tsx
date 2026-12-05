@@ -1,9 +1,16 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { PlayerControls } from '@/features/player/PlayerControls';
 import { PlayerProvider, usePlayer } from '@/features/player/PlayerProvider';
 import { VideoPlayer } from '@/features/player/VideoPlayer';
+import { PausePointPanel } from '@/features/pause-points/PausePointPanel';
+import {
+  PausePointsProvider,
+  usePausePoints,
+  type PausePointActions
+} from '@/features/pause-points/PausePointsProvider';
+import type { PausePoint } from '@/features/pause-points/types';
 import { AnnotationForm } from './AnnotationForm';
 import { AnnotationList } from './AnnotationList';
 import { AnnotationOverlay } from './AnnotationOverlay';
@@ -27,17 +34,45 @@ type WorkspaceVideo = {
 export function AnnotationWorkspace({
   video,
   annotations,
+  actions,
+  pausePoints,
+  pausePointActions
+}: {
+  video: WorkspaceVideo;
+  annotations: Annotation[];
+  actions?: AnnotationActions;
+  pausePoints: PausePoint[];
+  pausePointActions?: PausePointActions;
+}) {
+  return (
+    <PausePointsProvider pausePoints={pausePoints} actions={pausePointActions}>
+      <Workspace video={video} annotations={annotations} actions={actions} />
+    </PausePointsProvider>
+  );
+}
+
+function Workspace({
+  video,
+  annotations,
   actions
 }: {
   video: WorkspaceVideo;
   annotations: Annotation[];
   actions?: AnnotationActions;
 }) {
+  const { pausePoints } = usePausePoints();
+  const pausePointsMs = useMemo(
+    () => pausePoints.map((p) => p.atMs),
+    [pausePoints]
+  );
   const aspectRatio =
     video.width && video.height ? video.width / video.height : 16 / 9;
 
   return (
-    <PlayerProvider initialDurationMs={video.durationMs ?? 0}>
+    <PlayerProvider
+      initialDurationMs={video.durationMs ?? 0}
+      pausePointsMs={pausePointsMs}
+    >
       <AnnotationsProvider annotations={annotations} actions={actions}>
         <div className={styles.workspace}>
           <div className={styles.main}>
@@ -53,6 +88,7 @@ export function AnnotationWorkspace({
           <aside className={styles.sidebar}>
             <AnnotationForm />
             <AnnotationList />
+            <PausePointPanel />
           </aside>
         </div>
       </AnnotationsProvider>
@@ -69,6 +105,7 @@ function AnnotatedControls({
 }) {
   const { seek, pause } = usePlayer();
   const { annotations, selectedId, select } = useAnnotations();
+  const { pausePoints } = usePausePoints();
 
   return (
     <PlayerControls
@@ -78,6 +115,7 @@ function AnnotatedControls({
         id: a.id,
         startMs: a.startMs,
         endMs: annotationEndMs(a),
+        color: a.color,
         selected: a.id === selectedId
       }))}
       onMarkerClick={(id) => {
@@ -86,6 +124,13 @@ function AnnotatedControls({
         pause();
         seek(annotation.startMs);
         select(id);
+      }}
+      pausePoints={pausePoints}
+      onPausePointClick={(id) => {
+        const pausePoint = pausePoints.find((p) => p.id === id);
+        if (!pausePoint) return;
+        pause();
+        seek(pausePoint.atMs);
       }}
     />
   );

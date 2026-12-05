@@ -1,0 +1,23 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.timeInput {
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.item {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  border-left: 3px solid var(--pause-point);
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}

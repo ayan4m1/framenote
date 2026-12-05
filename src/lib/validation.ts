@@ -8,6 +8,15 @@ export const annotationNote = z
   .min(1, 'Note can’t be empty.')
   .max(2000, 'Note must be 2000 characters or fewer.');
 
+export const annotationColor = z
+  .string()
+  .regex(/^#[0-9a-f]{6}$/i, 'Color must be a hex value like #1e40af.')
+  .transform((hex) => hex.toLowerCase());
+
+export const annotationPatch = z
+  .object({ note: annotationNote, color: annotationColor })
+  .partial();
+
 export const annotationInput = z
   .object({
     startMs: z.number().int().min(0),
@@ -18,7 +27,8 @@ export const annotationInput = z
     y: unit,
     width: unit,
     height: unit,
-    note: annotationNote
+    note: annotationNote,
+    color: annotationColor
   })
   .refine((a) => a.endMs === null || a.endMs >= a.startMs, {
     message: 'End must be after start',
@@ -29,6 +39,9 @@ export const annotationInput = z
   });
 
 export type AnnotationInput = z.infer<typeof annotationInput>;
+
+// Where playback stops, in ms from the start of the video.
+export const pausePointMs = z.number().int().min(0);
 
 export const emailInput = z
   .string()

@@ -40,15 +40,16 @@
 .box {
   position: absolute;
   padding: 0;
-  border: 2px solid var(--annotation);
+  /* --annotation-color and --annotation-text are set inline per box. */
+  border: 2px solid var(--annotation-color, var(--annotation));
   border-radius: 2px;
-  background: rgb(250 204 21 / 0.12);
+  background: color-mix(in srgb, var(--annotation-color, var(--annotation)) 12%, transparent);
   cursor: pointer;
 }
 
 .box[data-selected] {
   border-width: 3px;
-  background: rgb(250 204 21 / 0.25);
+  background: color-mix(in srgb, var(--annotation-color, var(--annotation)) 25%, transparent);
 }
 
 .box[data-pending],
@@ -69,10 +70,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: var(--annotation);
-  color: #000;
+  background: var(--annotation-color, var(--annotation));
+  color: var(--annotation-text, #fff);
   font-size: 0.75rem;
   text-align: left;
+}
+
+/* Shown while playback is stopped at a pause point. */
+.halted {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--pause-point);
+  color: #000;
+  font-size: 0.8125rem;
+  pointer-events: none;
 }
 
 .sidebar {
@@ -105,6 +120,25 @@
 .actions {
   display: flex;
   gap: 8px;
+}
+
+.colorField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.swatch {
+  width: 28px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.hexInput {
+  width: 100px;
+  font-family: monospace;
 }
 
 .hint {
@@ -154,7 +188,7 @@
 }
 
 .item[data-selected] {
-  border-color: var(--annotation);
+  border-color: var(--annotation-color, var(--annotation));
 }
 
 .item[data-pending] {

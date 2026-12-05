@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AnnotationWorkspace } from '@/features/annotations/AnnotationWorkspace';
 import { listAnnotations } from '@/lib/dal/annotations';
+import { listPausePoints } from '@/lib/dal/pause-points';
 import { getSharedVideo } from '@/lib/dal/videos';
 import styles from './share.module.css';
 
@@ -31,12 +32,19 @@ async function SharedVideo({
   const video = await getSharedVideo(token);
   if (!video || video.status !== 'READY') notFound();
 
-  const annotations = await listAnnotations(video.id);
+  const [annotations, pausePoints] = await Promise.all([
+    listAnnotations(video.id),
+    listPausePoints(video.id)
+  ]);
 
   return (
     <>
       <h1 className={styles.title}>{video.title}</h1>
-      <AnnotationWorkspace video={video} annotations={annotations} />
+      <AnnotationWorkspace
+        video={video}
+        annotations={annotations}
+        pausePoints={pausePoints}
+      />
     </>
   );
 }

@@ -3,15 +3,18 @@ import { Suspense } from 'react';
 import { AnnotationWorkspace } from '@/features/annotations/AnnotationWorkspace';
 import { requireUser } from '@/lib/auth';
 import { listAnnotations } from '@/lib/dal/annotations';
+import { listPausePoints } from '@/lib/dal/pause-points';
 import { getVideo, listShareLinks } from '@/lib/dal/videos';
 import {
   createAnnotation,
+  createPausePoint,
   createShareLink,
   deleteAnnotation,
+  deletePausePoint,
   deleteVideo,
   renameVideo,
   revokeShareLink,
-  updateAnnotationNote
+  updateAnnotation
 } from './actions';
 import { DeleteVideoButton } from './_components/DeleteVideoButton';
 import { ProcessingState } from './_components/ProcessingState';
@@ -60,8 +63,9 @@ async function VideoDetail({
     );
   }
 
-  const [annotations, shareLinks] = await Promise.all([
+  const [annotations, pausePoints, shareLinks] = await Promise.all([
     listAnnotations(video.id),
+    listPausePoints(video.id),
     listShareLinks(video.id)
   ]);
 
@@ -73,8 +77,13 @@ async function VideoDetail({
         annotations={annotations}
         actions={{
           create: createAnnotation.bind(null, video.id),
-          updateNote: updateAnnotationNote.bind(null, video.id),
+          update: updateAnnotation.bind(null, video.id),
           remove: deleteAnnotation.bind(null, video.id)
+        }}
+        pausePoints={pausePoints}
+        pausePointActions={{
+          create: createPausePoint.bind(null, video.id),
+          remove: deletePausePoint.bind(null, video.id)
         }}
       />
       <ShareLinks

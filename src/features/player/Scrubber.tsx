@@ -10,8 +10,11 @@ export type ScrubberMarker = {
   id: number;
   startMs: number;
   endMs: number;
+  color?: string;
   selected?: boolean;
 };
+
+export type ScrubberPausePoint = { id: number; atMs: number };
 
 const THUMB_COUNT = SPRITE.columns * SPRITE.rows;
 
@@ -19,12 +22,16 @@ export function Scrubber({
   videoId,
   aspectRatio,
   markers = [],
-  onMarkerClick
+  onMarkerClick,
+  pausePoints = [],
+  onPausePointClick
 }: {
   videoId: string;
   aspectRatio: number;
   markers?: ScrubberMarker[];
   onMarkerClick?: (id: number) => void;
+  pausePoints?: ScrubberPausePoint[];
+  onPausePointClick?: (id: number) => void;
 }) {
   const { currentMs, durationMs, seek } = usePlayer();
   const track = useRef<HTMLDivElement>(null);
@@ -67,11 +74,24 @@ export function Scrubber({
           data-selected={marker.selected || undefined}
           style={{
             left: percent(marker.startMs),
+            background: marker.color,
             width: `max(4px, calc(${percent(marker.endMs)} - ${percent(marker.startMs)}))`
           }}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onMarkerClick?.(marker.id)}
           aria-label={`Annotation at ${formatMs(marker.startMs)}`}
+        />
+      ))}
+
+      {pausePoints.map((pausePoint) => (
+        <button
+          key={pausePoint.id}
+          type="button"
+          className={styles.pausePoint}
+          style={{ left: percent(pausePoint.atMs) }}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => onPausePointClick?.(pausePoint.id)}
+          aria-label={`Pause point at ${formatMs(pausePoint.atMs)}`}
         />
       ))}
 

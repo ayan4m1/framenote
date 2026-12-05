@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { usePlayer } from '@/features/player/PlayerProvider';
 import { formatMs } from '@/lib/time';
+import { AnnotationColorField } from './AnnotationColorField';
 import { useAnnotations } from './AnnotationsProvider';
-import type { Annotation } from './types';
+import type { Annotation, AnnotationPatch } from './types';
 import styles from './annotations.module.css';
 
 export function AnnotationList() {
@@ -38,8 +39,9 @@ export function AnnotationList() {
 
 function AnnotationItem({ annotation }: { annotation: Annotation }) {
   const { seek, pause } = usePlayer();
-  const { readOnly, selectedId, select, updateNote, remove } = useAnnotations();
+  const { readOnly, selectedId, select, update, remove } = useAnnotations();
   const [editing, setEditing] = useState(false);
+  const [color, setColor] = useState(annotation.color);
   const selected = annotation.id === selectedId;
 
   return (
@@ -47,6 +49,7 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
       className={styles.item}
       data-selected={selected || undefined}
       data-pending={annotation.pending || undefined}
+      style={{ '--annotation-color': annotation.color } as CSSProperties}
     >
       <button
         type="button"
@@ -69,9 +72,10 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
           className={styles.form}
           action={(formData) => {
             const note = String(formData.get('note') ?? '').trim();
-            if (note && note !== annotation.note) {
-              updateNote(annotation.id, note);
-            }
+            const patch: AnnotationPatch = {};
+            if (note && note !== annotation.note) patch.note = note;
+            if (color !== annotation.color) patch.color = color;
+            if (Object.keys(patch).length) update(annotation.id, patch);
             setEditing(false);
           }}
         >
@@ -83,6 +87,7 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
             autoFocus
             maxLength={2000}
           />
+          <AnnotationColorField value={color} onChange={setColor} />
           <div className={styles.actions}>
             <button type="submit" className="primary">
               Save
@@ -97,7 +102,13 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
         !readOnly &&
         !annotation.pending && (
           <div className={styles.actions}>
-            <button type="button" onClick={() => setEditing(true)}>
+            <button
+              type="button"
+              onClick={() => {
+                setColor(annotation.color);
+                setEditing(true);
+              }}
+            >
               Edit
             </button>
             <button

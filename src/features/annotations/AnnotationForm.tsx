@@ -1,6 +1,7 @@
 'use client';
 
 import { formatMs } from '@/lib/time';
+import { AnnotationColorField } from './AnnotationColorField';
 import { useAnnotations } from './AnnotationsProvider';
 import { DEFAULT_DURATION_MS } from './AnnotationOverlay';
 import styles from './annotations.module.css';
@@ -50,6 +51,10 @@ export function AnnotationForm() {
         />
         <span>seconds</span>
       </label>
+      <AnnotationColorField
+        value={draft.color}
+        onChange={(color) => setDraft({ ...draft, color })}
+      />
       <div className={styles.actions}>
         <button type="submit" className="primary">
           Save

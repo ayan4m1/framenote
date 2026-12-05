@@ -1,9 +1,19 @@
 'use client';
 
-import { useRef, useState, type PointerEvent } from 'react';
+import {
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent
+} from 'react';
 import { usePlayer } from '@/features/player/PlayerProvider';
 import { useAnnotations } from './AnnotationsProvider';
-import { isVisibleAt, type AnnotationDraft } from './types';
+import {
+  DEFAULT_ANNOTATION_COLOR,
+  isVisibleAt,
+  textColorOn,
+  type AnnotationDraft
+} from './types';
 import styles from './annotations.module.css';
 
 // Boxes smaller than this (as a fraction of the frame) count as a click,
@@ -23,19 +33,24 @@ function toRect({ x0, y0, x1, y1 }: Drag) {
   };
 }
 
-function boxStyle(box: { x: number; y: number; width: number; height: number }) {
+function boxStyle(
+  box: { x: number; y: number; width: number; height: number },
+  color = DEFAULT_ANNOTATION_COLOR
+) {
   return {
     left: `${box.x * 100}%`,
     top: `${box.y * 100}%`,
     width: `${box.width * 100}%`,
-    height: `${box.height * 100}%`
-  };
+    height: `${box.height * 100}%`,
+    '--annotation-color': color,
+    '--annotation-text': textColorOn(color)
+  } as CSSProperties;
 }
 
 // Sits exactly over the <video> (the stage has the video's aspect ratio), so
 // pointer positions map straight to normalized frame coordinates.
 export function AnnotationOverlay() {
-  const { currentMs, pause, toggle } = usePlayer();
+  const { currentMs, haltedAtMs, pause, toggle } = usePlayer();
   const { annotations, readOnly, selectedId, select, draft, setDraft } =
     useAnnotations();
   const overlay = useRef<HTMLDivElement>(null);
@@ -82,7 +97,8 @@ export function AnnotationOverlay() {
         const next: AnnotationDraft = {
           ...rect,
           startMs: drag.startMs,
-          endMs: drag.startMs + DEFAULT_DURATION_MS
+          endMs: drag.startMs + DEFAULT_DURATION_MS,
+          color: DEFAULT_ANNOTATION_COLOR
         };
         select(null);
         setDraft(next);
@@ -95,15 +111,22 @@ export function AnnotationOverlay() {
           className={styles.box}
           data-selected={annotation.id === selectedId || undefined}
           data-pending={annotation.pending || undefined}
-          style={boxStyle(annotation)}
+          style={boxStyle(annotation, annotation.color)}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => select(annotation.id)}
         >
           <span className={styles.boxLabel}>{annotation.note}</span>
         </button>
       ))}
+      {haltedAtMs !== null && !drag && !draft && (
+        <div className={styles.halted}>Paused · click to continue</div>
+      )}
       {draft && (
-        <div className={styles.box} data-draft style={boxStyle(draft)} />
+        <div
+          className={styles.box}
+          data-draft
+          style={boxStyle(draft, draft.color)}
+        />
       )}
       {drag && !readOnly && (
         <div className={styles.box} data-draft style={boxStyle(toRect(drag))} />

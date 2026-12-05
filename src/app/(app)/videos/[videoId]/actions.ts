@@ -9,7 +9,8 @@ import { prisma } from '@/lib/prisma';
 import { enqueueDeleteMedia } from '@/lib/queue';
 import {
   annotationInput,
-  annotationNote,
+  annotationPatch,
+  pausePointMs,
   shareLinkExpiry,
   type ShareLinkExpiry,
   videoTitle
@@ -64,18 +65,18 @@ export async function createAnnotation(
   return { ok: true };
 }
 
-export async function updateAnnotationNote(
+export async function updateAnnotation(
   videoId: string,
   id: number,
-  note: unknown
+  patch: unknown
 ): Promise<ActionResult> {
   if (!(await authorize(videoId))) return notFound;
-  const parsed = annotationNote.safeParse(note);
+  const parsed = annotationPatch.safeParse(patch);
   if (!parsed.success) return invalid(parsed.error);
 
   const { count } = await prisma.videoAnnotation.updateMany({
     where: { id, videoId },
-    data: { note: parsed.data }
+    data: parsed.data
   });
   refresh();
   return count ? { ok: true } : { ok: false, error: 'Annotation not found.' };
@@ -87,6 +88,42 @@ export async function deleteAnnotation(
 ): Promise<ActionResult> {
   if (!(await authorize(videoId))) return notFound;
   await prisma.videoAnnotation.deleteMany({ where: { id, videoId } });
+  refresh();
+  return { ok: true };
+}
+
+export async function createPausePoint(
+  videoId: string,
+  atMs: unknown
+): Promise<ActionResult> {
+  const user = await authorize(videoId);
+  if (!user) return notFound;
+  const parsed = pausePointMs.safeParse(atMs);
+  if (!parsed.success) return invalid(parsed.error);
+
+  const video = await prisma.video.findUnique({
+    where: { id: videoId },
+    select: { durationMs: true }
+  });
+  if (video?.durationMs != null && parsed.data > video.durationMs) {
+    return { ok: false, error: 'Pause point is past the end of the video.' };
+  }
+
+  // A pause point already at this time is fine; there's nothing to add.
+  await prisma.videoPausePoint.createMany({
+    data: [{ videoId, atMs: parsed.data, createdById: user.id }],
+    skipDuplicates: true
+  });
+  refresh();
+  return { ok: true };
+}
+
+export async function deletePausePoint(
+  videoId: string,
+  id: number
+): Promise<ActionResult> {
+  if (!(await authorize(videoId))) return notFound;
+  await prisma.videoPausePoint.deleteMany({ where: { id, videoId } });
   refresh();
   return { ok: true };
 }
@@ -137,7 +174,7 @@ export async function deleteVideo(videoId: string): Promise<ActionResult> {
   if (!(await authorize(videoId))) return notFound;
   // Files live on the worker's volumes, so the worker removes them.
   await enqueueDeleteMedia({ videoId });
-  // Annotations and share links cascade.
+  // Annotations, pause points and share links cascade.
   await prisma.video.delete({ where: { id: videoId } });
   redirect('/');
 }

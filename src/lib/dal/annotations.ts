@@ -13,7 +13,8 @@ export function listAnnotations(videoId: string): Promise<Annotation[]> {
       y: true,
       width: true,
       height: true,
-      note: true
+      note: true,
+      color: true
     },
     orderBy: [{ startMs: 'asc' }, { id: 'asc' }]
   });
