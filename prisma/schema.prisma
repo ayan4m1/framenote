@@ -1,5 +1,5 @@
 // Prisma schema: https://pris.ly/d/prisma-schema
-// The connection URL lives in prisma7.config.ts (DATABASE_URL).
+// The connection URL lives in prisma.config.ts (DATABASE_URL).
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +10,78 @@ datasource db {
   provider = "postgresql"
 }
 
-// Add models here, then run `npm run db:migrate` to create a migration.
+model User {
+  id               Int               @id @default(autoincrement())
+  email            String            @unique
+  name             String?
+  // bcrypt hash (includes salt and cost); never select this outside auth code.
+  passwordHash     String
+  createdAt        DateTime          @default(now())
+  videos           Video[]
+  videoAnnotations VideoAnnotation[]
+  shareLinks       ShareLink[]
+}
+
+enum VideoStatus {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+}
+
+model Video {
+  id               String            @id @default(cuid())
+  title            String
+  status           VideoStatus       @default(UPLOADING)
+  durationMs       Int?
+  width            Int?
+  height           Int?
+  error            String?
+  hash             String?           @unique
+  uploader         User              @relation(fields: [uploaderId], references: [id])
+  uploaderId       Int
+  createdAt        DateTime          @default(now())
+  videoAnnotations VideoAnnotation[]
+  shareLinks       ShareLink[]
+}
+
+model VideoAnnotation {
+  id          Int      @id @default(autoincrement())
+  video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoId     String
+  startMs     Int
+  endMs       Int?
+  x           Float
+  y           Float
+  height      Float
+  width       Float
+  note        String
+  createdAt   DateTime @default(now())
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdById Int
+
+  @@index([videoId, startMs])
+}
+
+model ShareLink {
+  id          Int       @id @default(autoincrement())
+  token       String    @unique
+  video       Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoId     String
+  createdBy   User      @relation(fields: [createdById], references: [id])
+  createdById Int
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+
+  @@index([videoId])
+}
+
+// Fixed-window counters for rate limiting (see src/lib/rate-limit.ts).
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

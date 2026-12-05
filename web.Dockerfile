@@ -10,14 +10,14 @@ RUN npm install -gy corepack && \
 
 # One-shot migration image (used by the `migrate` compose service).
 FROM deps AS migrate
-COPY prisma7.config.ts ./
+COPY prisma.config.ts ./
 COPY prisma ./prisma
-CMD ["yarn", "prisma", "migrate", "deploy", "--config", "prisma7.config.ts"]
+CMD ["yarn", "prisma", "migrate", "deploy"]
 
 FROM deps AS build
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN yarn prisma generate --config prisma7.config.ts && yarn build
+RUN yarn prisma generate && yarn build
 
 FROM node:24-alpine AS runner
 WORKDIR /app
