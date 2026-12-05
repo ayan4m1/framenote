@@ -1,5 +1,11 @@
 {
 	auto_https off
+
+	# Pass through X-Forwarded-* from a TLS-terminating proxy in front of us,
+	# so tusd builds https:// upload URLs and client-ip.ts sees the real client.
+	servers {
+		trusted_proxies static private_ranges
+	}
 }
 
 :80 {

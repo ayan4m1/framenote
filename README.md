@@ -183,6 +183,7 @@ Other useful scripts:
 
 - Set a strong, random `SESSION_SECRET` and a non-default `POSTGRES_PASSWORD` before the first start.
 - The `Caddyfile` has `auto_https off` and listens on `:80`. Either put the gateway behind a TLS-terminating proxy, or edit the `Caddyfile` to use your domain and let Caddy obtain certificates (and publish port 443). Set `PUBLIC_URL` to the `https://` URL so session cookies are marked `Secure`.
+- When a TLS-terminating proxy sits in front of the gateway, it must send `X-Forwarded-Proto` and `X-Forwarded-Host` (nginx: `proxy_set_header X-Forwarded-Proto $scheme;` and `proxy_set_header X-Forwarded-Host $host;`). tusd builds absolute upload URLs from these headers. Without them, uploads fail with mixed-content errors on `http://` URLs. Caddy trusts these headers only from private IP ranges.
 - `tusd` uses the `latest` tag; pin a specific v2.x tag for reproducible deploys.
 - `init-volumes` makes the media and upload directories group-writable as a development convenience; tighten the permissions for production.
 - Back up the `pg-data` and `media` volumes. `uploads` only holds raw uploads that haven't been processed yet.
