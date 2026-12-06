@@ -3,11 +3,13 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faCheck,
+  faPause,
   faPen,
   faTrash,
   faXmark
 } from '@fortawesome/free-solid-svg-icons';
 import { useState, type CSSProperties } from 'react';
+import { usePausePoints } from '@/features/pause-points/PausePointsProvider';
 import { usePlayer } from '@/features/player/PlayerProvider';
 import { formatMs } from '@/lib/time';
 import { AnnotationColorField } from './AnnotationColorField';
@@ -57,6 +59,7 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
     colorOf,
     previewColor
   } = useAnnotations();
+  const pausePoints = usePausePoints();
   const [editing, setEditing] = useState(false);
   const [color, setColor] = useState(annotation.color);
   const [timing, setTiming] = useState({
@@ -155,6 +158,19 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
         !readOnly &&
         !annotation.pending && (
           <div className={styles.itemActions}>
+            {!pausePoints.readOnly && (
+              <button
+                type="button"
+                aria-label="Add pause point at start"
+                title="Add pause point at start"
+                disabled={pausePoints.pausePoints.some(
+                  (p) => p.atMs === annotation.startMs
+                )}
+                onClick={() => pausePoints.add(annotation.startMs)}
+              >
+                <FontAwesomeIcon icon={faPause} />
+              </button>
+            )}
             <button
               type="button"
               aria-label="Edit"
