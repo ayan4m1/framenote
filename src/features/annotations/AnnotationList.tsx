@@ -5,6 +5,11 @@ import { usePlayer } from '@/features/player/PlayerProvider';
 import { formatMs } from '@/lib/time';
 import { AnnotationColorField } from './AnnotationColorField';
 import { useAnnotations } from './AnnotationsProvider';
+import {
+  AnnotationTimingFields,
+  preventInvalidTiming,
+  readTiming
+} from './AnnotationTimingFields';
 import type { Annotation, AnnotationPatch } from './types';
 import styles from './annotations.module.css';
 
@@ -42,6 +47,10 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
   const { readOnly, selectedId, select, update, remove } = useAnnotations();
   const [editing, setEditing] = useState(false);
   const [color, setColor] = useState(annotation.color);
+  const [timing, setTiming] = useState({
+    startMs: annotation.startMs,
+    endMs: annotation.endMs
+  });
   const selected = annotation.id === selectedId;
 
   return (
@@ -70,15 +79,30 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
       {editing ? (
         <form
           className={styles.form}
+          onSubmit={preventInvalidTiming}
           action={(formData) => {
             const note = String(formData.get('note') ?? '').trim();
+            // Read the fields directly in case one was typed in but not committed.
+            const submitted = readTiming(formData);
+            if (!submitted) return;
             const patch: AnnotationPatch = {};
             if (note && note !== annotation.note) patch.note = note;
             if (color !== annotation.color) patch.color = color;
+            if (
+              submitted.startMs !== annotation.startMs ||
+              submitted.endMs !== annotation.endMs
+            ) {
+              Object.assign(patch, submitted);
+            }
             if (Object.keys(patch).length) update(annotation.id, patch);
             setEditing(false);
           }}
         >
+          <AnnotationTimingFields
+            startMs={timing.startMs}
+            endMs={timing.endMs}
+            onChange={setTiming}
+          />
           <textarea
             name="note"
             rows={3}
@@ -106,6 +130,10 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
               type="button"
               onClick={() => {
                 setColor(annotation.color);
+                setTiming({
+                  startMs: annotation.startMs,
+                  endMs: annotation.endMs
+                });
                 setEditing(true);
               }}
             >

@@ -15,7 +15,10 @@ export type Annotation = {
 
 export type AnnotationDraft = Omit<Annotation, 'id' | 'note' | 'pending'>;
 
-export type AnnotationPatch = Partial<Pick<Annotation, 'note' | 'color'>>;
+// startMs and endMs change together (see annotationPatch in validation.ts).
+export type AnnotationPatch = Partial<
+  Pick<Annotation, 'note' | 'color' | 'startMs' | 'endMs'>
+>;
 
 // Matches the column default in prisma/schema.prisma and --annotation.
 export const DEFAULT_ANNOTATION_COLOR = '#1e40af';

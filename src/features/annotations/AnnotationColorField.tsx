@@ -24,8 +24,8 @@ export function AnnotationColorField({
 
   return (
     <div className={styles.colorField}>
-      <label className={styles.inline}>
-        <span>Color</span>
+      <span>Color</span>
+      <div className={styles.inline}>
         <button
           type="button"
           className={styles.swatch}
@@ -35,7 +35,7 @@ export function AnnotationColorField({
           onClick={() => setOpen(!open)}
         />
         <code>{value}</code>
-      </label>
+      </div>
       {open && (
         <>
           <HexColorPicker color={value} onChange={change} />

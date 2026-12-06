@@ -13,7 +13,15 @@ export function formatMsPrecise(ms: number) {
   return `${formatMs(safe)}.${String(safe % 1000).padStart(3, '0')}`;
 }
 
-// Inverse of formatMsPrecise; also accepts plain seconds ("12.5") and m:ss.
+// Fixed-width hh:mm:ss.fff, for editable time fields.
+export function formatTimecode(ms: number) {
+  const safe = Math.max(0, Math.round(ms));
+  const totalSeconds = Math.floor(safe / 1000);
+  const pad = (n: number, width = 2) => String(n).padStart(width, '0');
+  return `${pad(Math.floor(totalSeconds / 3600))}:${pad(Math.floor((totalSeconds % 3600) / 60))}:${pad(totalSeconds % 60)}.${pad(safe % 1000, 3)}`;
+}
+
+// Inverse of formatMsPrecise and formatTimecode; also accepts plain seconds ("12.5") and m:ss.
 // Returns null for anything else.
 export function parseTime(text: string): number | null {
   const match = /^(?:(?:(\d+):)?(\d+):)?(\d+)(?:\.(\d{1,3}))?$/.exec(

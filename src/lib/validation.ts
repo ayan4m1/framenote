@@ -13,14 +13,32 @@ export const annotationColor = z
   .regex(/^#[0-9a-f]{6}$/i, 'Color must be a hex value like #1e40af.')
   .transform((hex) => hex.toLowerCase());
 
+const annotationMs = z.number().int().min(0);
+
+// startMs and endMs come together so the end can be checked against the start.
 export const annotationPatch = z
-  .object({ note: annotationNote, color: annotationColor })
-  .partial();
+  .object({
+    note: annotationNote,
+    color: annotationColor,
+    startMs: annotationMs,
+    endMs: annotationMs.nullable()
+  })
+  .partial()
+  .refine((p) => (p.startMs === undefined) === (p.endMs === undefined), {
+    message: 'Start and end must be set together'
+  })
+  .refine(
+    (p) => p.endMs == null || p.startMs === undefined || p.endMs >= p.startMs,
+    {
+      message: 'End must be after start',
+      path: ['endMs']
+    }
+  );
 
 export const annotationInput = z
   .object({
-    startMs: z.number().int().min(0),
-    endMs: z.number().int().min(0).nullable(),
+    startMs: annotationMs,
+    endMs: annotationMs.nullable(),
     // Box position/size as fractions of the video frame (0..1), so they hold
     // at any render size.
     x: unit,

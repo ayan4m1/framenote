@@ -96,10 +96,16 @@
   gap: 20px;
 }
 
+/* Label and control columns, shared by the timing and color fields through
+   subgrid so their controls line up; everything else spans both. */
 .form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 8px;
+}
+
+.form > * {
+  grid-column: 1 / -1;
 }
 
 .formTitle {
@@ -113,19 +119,47 @@
   font-size: 0.875rem;
 }
 
-.inline input {
-  width: 80px;
-}
-
 .actions {
   display: flex;
   gap: 8px;
 }
 
+.timing {
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: 6px;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+/* Label and input sit in the two grid columns. */
+.timeField {
+  display: contents;
+}
+
+.timeField input {
+  font-variant-numeric: tabular-nums;
+}
+
+.timeField input[aria-invalid] {
+  border-color: var(--danger);
+}
+
+.timing .hint {
+  grid-column: 2;
+}
+
 .colorField {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: 8px;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+/* Picker and hex input sit under the swatch. */
+.colorField > :not(:first-child) {
+  grid-column: 2;
 }
 
 .swatch {

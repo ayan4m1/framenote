@@ -1,31 +1,37 @@
 'use client';
 
-import { formatMs } from '@/lib/time';
 import { AnnotationColorField } from './AnnotationColorField';
 import { useAnnotations } from './AnnotationsProvider';
 import { DEFAULT_DURATION_MS } from './AnnotationOverlay';
+import {
+  AnnotationTimingFields,
+  preventInvalidTiming,
+  readTiming
+} from './AnnotationTimingFields';
 import styles from './annotations.module.css';
 
-// Editor for the box the user just drew. Duration 0 makes an instant
-// annotation (endMs = null).
+// Editor for the box the user just drew.
 export function AnnotationForm() {
   const { draft, setDraft, saveDraft } = useAnnotations();
   if (!draft) return null;
 
-  const durationSeconds =
-    draft.endMs === null ? 0 : (draft.endMs - draft.startMs) / 1000;
-
   return (
     <form
       className={styles.form}
+      onSubmit={preventInvalidTiming}
       action={(formData) => {
         const note = String(formData.get('note') ?? '').trim();
-        if (note) saveDraft(note);
+        // Read the fields directly in case one was typed in but not committed.
+        const timing = readTiming(formData);
+        if (note && timing) saveDraft({ note, ...timing });
       }}
     >
-      <h2 className={styles.formTitle}>
-        New annotation at {formatMs(draft.startMs)}
-      </h2>
+      <h2 className={styles.formTitle}>New annotation</h2>
+      <AnnotationTimingFields
+        startMs={draft.startMs}
+        endMs={draft.endMs}
+        onChange={(timing) => setDraft({ ...draft, ...timing })}
+      />
       <textarea
         name="note"
         rows={3}
@@ -34,23 +40,6 @@ export function AnnotationForm() {
         autoFocus
         maxLength={2000}
       />
-      <label className={styles.inline}>
-        <span>Show for</span>
-        <input
-          type="number"
-          min={0}
-          step={0.5}
-          value={durationSeconds}
-          onChange={(event) => {
-            const seconds = Math.max(0, Number(event.target.value) || 0);
-            setDraft({
-              ...draft,
-              endMs: seconds ? draft.startMs + Math.round(seconds * 1000) : null
-            });
-          }}
-        />
-        <span>seconds</span>
-      </label>
       <AnnotationColorField
         value={draft.color}
         onChange={(color) => setDraft({ ...draft, color })}
@@ -64,8 +53,8 @@ export function AnnotationForm() {
         </button>
       </div>
       <p className={styles.hint}>
-        Default is {DEFAULT_DURATION_MS / 1000}s; use 0 to mark a single
-        moment.
+        Times are hh:mm:ss.fff. Default duration is {DEFAULT_DURATION_MS / 1000}
+        s; use 0 to mark a single moment.
       </p>
     </form>
   );

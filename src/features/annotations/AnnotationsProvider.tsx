@@ -32,9 +32,11 @@ function applyChange(annotations: Annotation[], change: Change) {
         (a, b) => a.startMs - b.startMs
       );
     case 'update':
-      return annotations.map((a) =>
-        a.id === change.id ? { ...a, ...change.patch, pending: true } : a
-      );
+      return annotations
+        .map((a) =>
+          a.id === change.id ? { ...a, ...change.patch, pending: true } : a
+        )
+        .sort((a, b) => a.startMs - b.startMs);
     case 'remove':
       return annotations.filter((a) => a.id !== change.id);
   }
@@ -49,7 +51,7 @@ type AnnotationsContextValue = {
   setDraft(draft: AnnotationDraft | null): void;
   error: string | null;
   clearError(): void;
-  saveDraft(note: string): void;
+  saveDraft(fields: Pick<Annotation, 'note' | 'startMs' | 'endMs'>): void;
   update(id: number, patch: AnnotationPatch): void;
   remove(id: number): void;
 };
@@ -91,9 +93,9 @@ export function AnnotationsProvider({
     setDraft,
     error,
     clearError: () => setError(null),
-    saveDraft: (note) => {
+    saveDraft: (fields) => {
       if (!actions || !draft) return;
-      const input = { ...draft, note };
+      const input = { ...draft, ...fields };
       setDraft(null);
       run(
         { type: 'add', annotation: { ...input, id: -Date.now(), pending: true } },
