@@ -39,7 +39,9 @@ body {
   display: flex;
   flex-direction: column;
   color: var(--foreground);
-  background: var(--background);
+  background:
+    linear-gradient(-135deg, rgb(111 153 95 / 0.2), rgb(37 77 133 / 0.2)) fixed,
+    var(--background);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
