@@ -2,7 +2,7 @@
 # Worker shares src/db (schema) and src/lib with the Next.js app; it is
 # bundled separately with esbuild so it doesn't depend on the Next build.
 
-FROM node:24-slim AS deps
+FROM node:lts-slim AS deps
 WORKDIR /app
 COPY package.json yarn.lock .yarnrc.yml ./
 RUN npm install -gy corepack && \
@@ -19,7 +19,7 @@ RUN yarn prisma generate \
       --packages=external --outdir=dist --out-extension:.js=.mjs \
  && yarn workspaces focus --all --production
 
-FROM node:24-slim AS runner
+FROM node:lts-slim AS runner
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg \
  && rm -rf /var/lib/apt/lists/*

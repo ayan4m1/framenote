@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Requires `output: "standalone"` in next.config.ts.
 
-FROM node:24-alpine AS deps
+FROM node:lts-alpine AS deps
 WORKDIR /app
 COPY package.json yarn.lock .yarnrc.yml ./
 RUN npm install -gy corepack && \
@@ -19,7 +19,7 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN yarn prisma generate && yarn build
 
-FROM node:24-alpine AS runner
+FROM node:lts-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
