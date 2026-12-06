@@ -33,6 +33,7 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
       MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env}
+      MAX_USER_UPLOAD_SIZE: ${MAX_USER_UPLOAD_SIZE:-2147483648} # bytes; 2 GB
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
     depends_on:
       db:

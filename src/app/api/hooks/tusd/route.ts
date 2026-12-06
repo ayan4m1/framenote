@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { enqueueProcessVideo } from '@/lib/queue';
 import { sessionFromCookieHeader } from '@/lib/session';
+import { formatBytes, maxUserUploadSize } from '@/lib/uploads';
 
 // tusd v2 HTTP hooks (see -hooks-http in docker-compose.yml). Caddy returns
 // 404 for /api/hooks/* so only tusd, inside the compose network, reaches this.
@@ -10,6 +11,7 @@ type HookRequest = {
     Upload: {
       ID: string;
       Size: number;
+      SizeIsDeferred: boolean;
       MetaData: Record<string, string>;
     };
     HTTPRequest: { Header: Record<string, string[]> };
@@ -36,13 +38,34 @@ async function preCreate({ Upload, HTTPRequest }: HookRequest['Event']) {
     return reject(415, 'Only video files can be uploaded');
   }
 
-  const video = await prisma.video.create({
-    data: {
-      title: Upload.MetaData.filename?.trim() || 'Untitled video',
-      uploaderId: session.userId
-    },
-    select: { id: true }
+  // The quota check needs the final size up front.
+  if (Upload.SizeIsDeferred) return reject(411, 'Upload size is required');
+
+  const limit = maxUserUploadSize();
+  const video = await prisma.$transaction(async (tx) => {
+    // Lock the user's row so concurrent uploads can't both pass the check.
+    await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${session.userId} FOR UPDATE`;
+    const { _sum } = await tx.video.aggregate({
+      where: { uploaderId: session.userId },
+      _sum: { sizeBytes: true }
+    });
+    const used = Number(_sum.sizeBytes ?? 0);
+    if (used + Upload.Size > limit) return null;
+    return tx.video.create({
+      data: {
+        title: Upload.MetaData.filename?.trim() || 'Untitled video',
+        sizeBytes: Upload.Size,
+        uploaderId: session.userId
+      },
+      select: { id: true }
+    });
   });
+  if (!video) {
+    return reject(
+      413,
+      `Not enough upload space: you can store up to ${formatBytes(limit)} of videos. Delete some to free up space.`
+    );
+  }
 
   // The tus upload ID becomes the video ID, so the uploaded file lands at
   // UPLOAD_DIR/<videoId> and the client can link straight to the video.

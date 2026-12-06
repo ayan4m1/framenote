@@ -79,6 +79,7 @@ The defaults work as-is for running locally. The variables Compose uses are:
 | `WEB_PORT`          | `8080`                  | Host port the gateway listens on.                                                                         |
 | `SIGNUP_ENABLED`    | `true`                  | Set to `false` to disable `/signup` and create accounts from the CLI instead (see below).                 |
 | `MAX_UPLOAD_SIZE`   | `209715200` (200 MB)    | **Required**. Largest video accepted, in bytes. Enforced by tusd and checked on the upload page.          |
+| `MAX_USER_UPLOAD_SIZE` | `2147483648` (2 GB) | Total size of videos one user can have stored at once, in bytes. Checked when an upload starts.          |
 
 `DATABASE_URL` in the template is only used by tools on the host (see [Local development](#local-development)); containers get their own from `docker-compose.yml`. Compose refuses to start if `SESSION_SECRET` or `MAX_UPLOAD_SIZE` is unset.
 
