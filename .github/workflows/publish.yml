@@ -36,7 +36,6 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
       # v1.2.3 -> 1.2.3, 1.2, 1, latest (prereleases like v1.2.3-rc.1 only get
       # their exact version and do not move latest; 0.x versions skip the
       # major-only tag).
@@ -50,7 +49,6 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
-
       - uses: docker/build-push-action@v7
         with:
           context: .
