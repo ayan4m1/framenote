@@ -24,7 +24,6 @@ jobs:
           - image: framenote-worker
             dockerfile: worker.Dockerfile
             target: runner
-          # Referenced by the `migrate` service in docker-compose.yml.
           - image: framenote-migrate
             dockerfile: web.Dockerfile
             target: migrate
