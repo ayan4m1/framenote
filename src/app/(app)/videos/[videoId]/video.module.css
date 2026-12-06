@@ -35,6 +35,17 @@
   cursor: text;
 }
 
+.titleIcon {
+  font-size: 0.6em;
+  color: var(--muted);
+  opacity: 0;
+}
+
+.titleButton:hover .titleIcon,
+.titleButton:focus-visible .titleIcon {
+  opacity: 1;
+}
+
 .titleInput {
   width: 100%;
   padding: 2px 6px;

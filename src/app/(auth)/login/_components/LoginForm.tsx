@@ -1,5 +1,7 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faRightToBracket } from '@fortawesome/free-solid-svg-icons';
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -43,6 +45,7 @@ export function LoginForm() {
           </p>
         )}
         <button type="submit" className="primary" disabled={pending}>
+          <FontAwesomeIcon icon={faRightToBracket} />{' '}
           {pending ? 'Signing in…' : 'Sign in'}
         </button>
       </form>

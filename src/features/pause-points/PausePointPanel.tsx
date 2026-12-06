@@ -1,5 +1,7 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPause, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { useState } from 'react';
 import { usePlayer } from '@/features/player/PlayerProvider';
 import { formatMsPrecise, parseTime } from '@/lib/time';
@@ -24,7 +26,7 @@ export function PausePointPanel() {
         <p role="alert" className={annotationStyles.error}>
           {error}{' '}
           <button type="button" onClick={clearError}>
-            Dismiss
+            <FontAwesomeIcon icon={faXmark} /> Dismiss
           </button>
         </p>
       )}
@@ -58,7 +60,7 @@ export function PausePointPanel() {
                   className="danger"
                   onClick={() => remove(pausePoint.id)}
                 >
-                  Delete
+                  <FontAwesomeIcon icon={faTrash} /> Delete
                 </button>
               )}
             </li>
@@ -107,7 +109,7 @@ function AddPausePointForm() {
           spellCheck={false}
         />
         <button type="submit" className="primary">
-          Add pause
+          <FontAwesomeIcon icon={faPause} /> Add pause
         </button>
       </div>
       {invalid && (

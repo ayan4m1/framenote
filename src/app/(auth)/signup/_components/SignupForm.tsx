@@ -1,5 +1,7 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faUserPlus } from '@fortawesome/free-solid-svg-icons';
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { signup, type SignupState } from '../actions';
@@ -61,6 +63,7 @@ export function SignupForm() {
           </p>
         )}
         <button type="submit" className="primary" disabled={pending}>
+          <FontAwesomeIcon icon={faUserPlus} />{' '}
           {pending ? 'Creating account…' : 'Create account'}
         </button>
       </form>

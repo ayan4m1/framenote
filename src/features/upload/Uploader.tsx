@@ -1,5 +1,13 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faArrowRight,
+  faFolderOpen,
+  faPause,
+  faPlay,
+  faRotateRight
+} from '@fortawesome/free-solid-svg-icons';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { formatBytes } from '@/lib/uploads';
@@ -29,7 +37,7 @@ export function Uploader({ maxSize }: { maxSize: number }) {
       >
         <p>Drop video files here (up to {formatBytes(maxSize)} each)</p>
         <button type="button" onClick={() => input.current?.click()}>
-          Choose files
+          <FontAwesomeIcon icon={faFolderOpen} /> Choose files
         </button>
         <input
           ref={input}
@@ -77,18 +85,23 @@ function UploadRow({
         <span className={styles.name}>{item.name}</span>
         <span className={styles.meta}>
           {item.state === 'done' && item.videoId && (
-            <Link href={`/videos/${item.videoId}`}>Open</Link>
+            <Link href={`/videos/${item.videoId}`}>
+              Open <FontAwesomeIcon icon={faArrowRight} />
+            </Link>
           )}
           {item.state === 'uploading' && (
             <>
               {percent}%
               <button type="button" onClick={onPause}>
-                Pause
+                <FontAwesomeIcon icon={faPause} /> Pause
               </button>
             </>
           )}
           {(item.state === 'paused' || item.state === 'error') && (
             <button type="button" onClick={onResume}>
+              <FontAwesomeIcon
+                icon={item.state === 'error' ? faRotateRight : faPlay}
+              />{' '}
               {item.state === 'error' ? 'Retry' : 'Resume'}
             </button>
           )}

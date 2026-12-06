@@ -1,5 +1,7 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { AnnotationColorField } from './AnnotationColorField';
 import { useAnnotations } from './AnnotationsProvider';
 import { DEFAULT_DURATION_MS } from './AnnotationOverlay';
@@ -46,10 +48,10 @@ export function AnnotationForm() {
       />
       <div className={styles.actions}>
         <button type="submit" className="primary">
-          Save
+          <FontAwesomeIcon icon={faCheck} /> Save
         </button>
         <button type="button" onClick={() => setDraft(null)}>
-          Cancel
+          <FontAwesomeIcon icon={faXmark} /> Cancel
         </button>
       </div>
       <p className={styles.hint}>

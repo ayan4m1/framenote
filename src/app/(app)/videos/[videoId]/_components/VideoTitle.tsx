@@ -1,5 +1,7 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPen } from '@fortawesome/free-solid-svg-icons';
 import { useOptimistic, useState, useTransition } from 'react';
 import type { ActionResult } from '@/lib/action-result';
 import styles from '../video.module.css';
@@ -57,7 +59,8 @@ export function VideoTitle({
             title="Click to rename"
             onClick={() => setEditing(true)}
           >
-            {optimisticTitle}
+            {optimisticTitle}{' '}
+            <FontAwesomeIcon icon={faPen} className={styles.titleIcon} />
           </button>
         </h1>
       )}

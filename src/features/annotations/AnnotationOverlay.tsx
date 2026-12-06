@@ -1,5 +1,7 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPause } from '@fortawesome/free-solid-svg-icons';
 import {
   useRef,
   useState,
@@ -119,7 +121,9 @@ export function AnnotationOverlay() {
         </button>
       ))}
       {haltedAtMs !== null && !drag && !draft && (
-        <div className={styles.halted}>Paused · click to continue</div>
+        <div className={styles.halted}>
+          <FontAwesomeIcon icon={faPause} /> Paused · click to continue
+        </div>
       )}
       {draft && (
         <div

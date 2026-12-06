@@ -1,5 +1,12 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faCheck,
+  faSpinner,
+  faTriangleExclamation,
+  type IconDefinition
+} from '@fortawesome/free-solid-svg-icons';
 import { useVideoStatus } from '@/features/upload/useVideoStatus';
 import type { VideoStatus } from '@/generated/prisma/enums';
 import styles from './StatusBadge.module.css';
@@ -9,6 +16,13 @@ const LABELS: Record<VideoStatus, string> = {
   PROCESSING: 'Processing…',
   READY: 'Ready',
   FAILED: 'Processing failed'
+};
+
+const ICONS: Record<VideoStatus, IconDefinition> = {
+  UPLOADING: faSpinner,
+  PROCESSING: faSpinner,
+  READY: faCheck,
+  FAILED: faTriangleExclamation
 };
 
 // Live status for a video that isn't READY yet; refreshes the page once the
@@ -28,6 +42,10 @@ export function StatusBadge({
       data-status={status}
       title={error ?? undefined}
     >
+      <FontAwesomeIcon
+        icon={ICONS[status]}
+        spin={ICONS[status] === faSpinner}
+      />{' '}
       {LABELS[status]}
     </span>
   );

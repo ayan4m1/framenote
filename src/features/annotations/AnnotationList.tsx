@@ -1,5 +1,12 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faCheck,
+  faPen,
+  faTrash,
+  faXmark
+} from '@fortawesome/free-solid-svg-icons';
 import { useState, type CSSProperties } from 'react';
 import { usePlayer } from '@/features/player/PlayerProvider';
 import { formatMs } from '@/lib/time';
@@ -25,7 +32,7 @@ export function AnnotationList() {
         <p role="alert" className={styles.error}>
           {error}{' '}
           <button type="button" onClick={clearError}>
-            Dismiss
+            <FontAwesomeIcon icon={faXmark} /> Dismiss
           </button>
         </p>
       )}
@@ -114,10 +121,10 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
           <AnnotationColorField value={color} onChange={setColor} />
           <div className={styles.actions}>
             <button type="submit" className="primary">
-              Save
+              <FontAwesomeIcon icon={faCheck} /> Save
             </button>
             <button type="button" onClick={() => setEditing(false)}>
-              Cancel
+              <FontAwesomeIcon icon={faXmark} /> Cancel
             </button>
           </div>
         </form>
@@ -137,14 +144,14 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
                 setEditing(true);
               }}
             >
-              Edit
+              <FontAwesomeIcon icon={faPen} /> Edit
             </button>
             <button
               type="button"
               className="danger"
               onClick={() => remove(annotation.id)}
             >
-              Delete
+              <FontAwesomeIcon icon={faTrash} /> Delete
             </button>
           </div>
         )

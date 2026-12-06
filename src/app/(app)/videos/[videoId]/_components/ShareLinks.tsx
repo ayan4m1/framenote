@@ -1,5 +1,12 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faBan,
+  faCheck,
+  faCopy,
+  faLink
+} from '@fortawesome/free-solid-svg-icons';
 import { useState, useTransition } from 'react';
 import type { ActionResult } from '@/lib/action-result';
 import type { ShareLinkSummary } from '@/lib/dal/videos';
@@ -60,7 +67,7 @@ export function ShareLinks({
           disabled={pending}
           onClick={() => run(() => create(expiry))}
         >
-          Create link
+          <FontAwesomeIcon icon={faLink} /> Create link
         </button>
       </div>
       {error && (
@@ -90,6 +97,9 @@ export function ShareLinks({
                     setCopied(link.id);
                   }}
                 >
+                  <FontAwesomeIcon
+                    icon={copied === link.id ? faCheck : faCopy}
+                  />{' '}
                   {copied === link.id ? 'Copied' : 'Copy'}
                 </button>
                 <button
@@ -98,7 +108,7 @@ export function ShareLinks({
                   disabled={pending}
                   onClick={() => run(() => revoke(link.id))}
                 >
-                  Revoke
+                  <FontAwesomeIcon icon={faBan} /> Revoke
                 </button>
               </li>
             );

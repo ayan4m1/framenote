@@ -1,5 +1,7 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faSpinner, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { useState, useTransition } from 'react';
 import type { ActionResult } from '@/lib/action-result';
 
@@ -27,6 +29,7 @@ export function DeleteVideoButton({
           });
         }}
       >
+        <FontAwesomeIcon icon={pending ? faSpinner : faTrash} spin={pending} />{' '}
         {pending ? 'Deleting…' : 'Delete video'}
       </button>
     </>

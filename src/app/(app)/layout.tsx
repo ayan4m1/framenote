@@ -1,3 +1,9 @@
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faFilm,
+  faPhotoFilm,
+  faUpload
+} from '@fortawesome/free-solid-svg-icons';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { UserMenu } from '@/components/UserMenu';
@@ -8,11 +14,15 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
     <>
       <header className={styles.header}>
         <Link href="/" className={styles.brand}>
-          Framenote
+          <FontAwesomeIcon icon={faFilm} /> Framenote
         </Link>
         <nav className={styles.nav}>
-          <Link href="/">Library</Link>
-          <Link href="/upload">Upload</Link>
+          <Link href="/">
+            <FontAwesomeIcon icon={faPhotoFilm} /> Library
+          </Link>
+          <Link href="/upload">
+            <FontAwesomeIcon icon={faUpload} /> Upload
+          </Link>
         </nav>
         <Suspense>
           <UserMenu />

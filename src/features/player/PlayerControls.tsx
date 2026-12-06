@@ -1,5 +1,7 @@
 'use client';
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPause, faPlay } from '@fortawesome/free-solid-svg-icons';
 import { formatMs } from '@/lib/time';
 import { usePlayer } from './PlayerProvider';
 import {
@@ -33,7 +35,7 @@ export function PlayerControls({
         onClick={toggle}
         aria-label={paused ? 'Play' : 'Pause'}
       >
-        {paused ? '▶' : '❚❚'}
+        <FontAwesomeIcon icon={paused ? faPlay : faPause} />
       </button>
       <span className={styles.time}>
         {formatMs(currentMs)} / {formatMs(durationMs)}
