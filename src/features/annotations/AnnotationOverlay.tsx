@@ -53,8 +53,15 @@ function boxStyle(
 // pointer positions map straight to normalized frame coordinates.
 export function AnnotationOverlay() {
   const { currentMs, haltedAtMs, pause, toggle } = usePlayer();
-  const { annotations, readOnly, selectedId, select, draft, setDraft } =
-    useAnnotations();
+  const {
+    annotations,
+    readOnly,
+    selectedId,
+    select,
+    draft,
+    setDraft,
+    colorOf
+  } = useAnnotations();
   const overlay = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
 
@@ -113,7 +120,7 @@ export function AnnotationOverlay() {
           className={styles.box}
           data-selected={annotation.id === selectedId || undefined}
           data-pending={annotation.pending || undefined}
-          style={boxStyle(annotation, annotation.color)}
+          style={boxStyle(annotation, colorOf(annotation))}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() =>
             select(annotation.id === selectedId ? null : annotation.id)

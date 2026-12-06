@@ -123,7 +123,7 @@ function AnnotatedControls({
   aspectRatio: number;
 }) {
   const { seek, pause } = usePlayer();
-  const { annotations, selectedId, select } = useAnnotations();
+  const { annotations, selectedId, select, colorOf } = useAnnotations();
   const { pausePoints } = usePausePoints();
   const { timeRescales } = useTimeRescales();
 
@@ -135,7 +135,7 @@ function AnnotatedControls({
         id: a.id,
         startMs: a.startMs,
         endMs: annotationEndMs(a),
-        color: a.color,
+        color: colorOf(a),
         selected: a.id === selectedId
       }))}
       onMarkerClick={(id) => {

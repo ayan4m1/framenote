@@ -51,7 +51,15 @@ export function AnnotationList() {
 
 function AnnotationItem({ annotation }: { annotation: Annotation }) {
   const { seek, pause } = usePlayer();
-  const { readOnly, selectedId, select, update, remove } = useAnnotations();
+  const {
+    readOnly,
+    selectedId,
+    select,
+    update,
+    remove,
+    colorOf,
+    previewColor
+  } = useAnnotations();
   const [editing, setEditing] = useState(false);
   const [color, setColor] = useState(annotation.color);
   const [timing, setTiming] = useState({
@@ -65,7 +73,7 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
       className={styles.item}
       data-selected={selected || undefined}
       data-pending={annotation.pending || undefined}
-      style={{ '--annotation-color': annotation.color } as CSSProperties}
+      style={{ '--annotation-color': colorOf(annotation) } as CSSProperties}
     >
       <button
         type="button"
@@ -106,6 +114,7 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
               Object.assign(patch, submitted);
             }
             if (Object.keys(patch).length) update(annotation.id, patch);
+            previewColor(null);
             setEditing(false);
           }}
         >
@@ -122,12 +131,24 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
             autoFocus
             maxLength={2000}
           />
-          <AnnotationColorField value={color} onChange={setColor} />
+          <AnnotationColorField
+            value={color}
+            onChange={(next) => {
+              setColor(next);
+              previewColor({ id: annotation.id, color: next });
+            }}
+          />
           <div className={styles.actions}>
             <button type="submit" className="primary">
               <FontAwesomeIcon icon={faCheck} /> Save
             </button>
-            <button type="button" onClick={() => setEditing(false)}>
+            <button
+              type="button"
+              onClick={() => {
+                previewColor(null);
+                setEditing(false);
+              }}
+            >
               <FontAwesomeIcon icon={faXmark} /> Cancel
             </button>
           </div>

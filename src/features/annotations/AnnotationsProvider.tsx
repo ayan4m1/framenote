@@ -49,6 +49,9 @@ type AnnotationsContextValue = {
   select(id: number | null): void;
   draft: AnnotationDraft | null;
   setDraft(draft: AnnotationDraft | null): void;
+  /** Color to draw an annotation with, including any unsaved preview. */
+  colorOf(annotation: Annotation): string;
+  previewColor(preview: { id: number; color: string } | null): void;
   error: string | null;
   clearError(): void;
   saveDraft(fields: Pick<Annotation, 'note' | 'startMs' | 'endMs'>): void;
@@ -73,6 +76,10 @@ export function AnnotationsProvider({
   const [, startTransition] = useTransition();
   const [selectedId, select] = useState<number | null>(null);
   const [draft, setDraft] = useState<AnnotationDraft | null>(null);
+  const [colorPreview, previewColor] = useState<{
+    id: number;
+    color: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const run = (optimistic: Change, write: () => Promise<ActionResult>) => {
@@ -91,6 +98,11 @@ export function AnnotationsProvider({
     select,
     draft,
     setDraft,
+    colorOf: (annotation) =>
+      colorPreview?.id === annotation.id
+        ? colorPreview.color
+        : annotation.color,
+    previewColor,
     error,
     clearError: () => setError(null),
     saveDraft: (fields) => {
@@ -98,7 +110,10 @@ export function AnnotationsProvider({
       const input = { ...draft, ...fields };
       setDraft(null);
       run(
-        { type: 'add', annotation: { ...input, id: -Date.now(), pending: true } },
+        {
+          type: 'add',
+          annotation: { ...input, id: -Date.now(), pending: true }
+        },
         () => actions.create(input)
       );
     },
