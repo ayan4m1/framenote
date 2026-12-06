@@ -9,7 +9,7 @@ import styles from './Accordion.module.css';
 export function Accordion({
   heading,
   headingClassName,
-  children,
+  children
 }: {
   heading: ReactNode;
   headingClassName?: string;
