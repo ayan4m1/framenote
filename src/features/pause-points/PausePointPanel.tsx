@@ -74,9 +74,7 @@ export function PausePointPanel() {
 function AddPausePointForm() {
   const { currentMs } = usePlayer();
   const { add } = usePausePoints();
-  const [edit, setEdit] = useState<{ text: string; atMs: number } | null>(
-    null
-  );
+  const [edit, setEdit] = useState<{ text: string; atMs: number } | null>(null);
   const [invalid, setInvalid] = useState(false);
 
   const text =
@@ -109,7 +107,7 @@ function AddPausePointForm() {
           spellCheck={false}
         />
         <button type="submit" className="primary">
-          Add at time
+          Add pause
         </button>
       </div>
       {invalid && (
