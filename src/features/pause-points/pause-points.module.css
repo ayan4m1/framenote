@@ -18,6 +18,20 @@
   border-left: 3px solid var(--pause-point);
 }
 
+/* Stretch the seek button's hit area over the whole item. */
+.seek::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+/* Keep the delete button above the seek overlay. */
+.item :global(.danger) {
+  position: relative;
+  z-index: 1;
+}
+
 .time {
   font-variant-numeric: tabular-nums;
 }

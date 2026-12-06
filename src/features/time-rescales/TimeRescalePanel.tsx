@@ -56,7 +56,7 @@ export function TimeRescalePanel() {
             >
               <button
                 type="button"
-                className={annotationStyles.itemBody}
+                className={`${annotationStyles.itemBody} ${styles.seek}`}
                 onClick={() => {
                   pause();
                   seek(timeRescale.startMs);
