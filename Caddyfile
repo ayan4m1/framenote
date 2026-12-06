@@ -18,6 +18,9 @@
 	handle /files/* {
 		reverse_proxy tusd:8080 {
 			flush_interval -1
+			# tusd returns absolute upload URLs built from X-Forwarded-*, which may be
+			# wrong behind a TLS-terminating proxy. Make them origin-relative.
+			header_down Location ^https?://[^/]+ ""
 		}
 	}
 
