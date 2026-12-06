@@ -71,6 +71,10 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
         type="button"
         className={styles.itemBody}
         onClick={() => {
+          if (selected) {
+            select(null);
+            return;
+          }
           pause();
           seek(annotation.startMs);
           select(annotation.id);

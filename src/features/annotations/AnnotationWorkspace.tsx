@@ -139,6 +139,10 @@ function AnnotatedControls({
         selected: a.id === selectedId
       }))}
       onMarkerClick={(id) => {
+        if (id === selectedId) {
+          select(null);
+          return;
+        }
         const annotation = annotations.find((a) => a.id === id);
         if (!annotation) return;
         pause();

@@ -115,7 +115,9 @@ export function AnnotationOverlay() {
           data-pending={annotation.pending || undefined}
           style={boxStyle(annotation, annotation.color)}
           onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => select(annotation.id)}
+          onClick={() =>
+            select(annotation.id === selectedId ? null : annotation.id)
+          }
         >
           <span className={styles.boxLabel}>{annotation.note}</span>
         </button>
