@@ -1,0 +1,33 @@
+.form {
+  margin-bottom: 12px;
+}
+
+.speed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.speed input {
+  flex: 1;
+  min-width: 0;
+}
+
+.item {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  border-left: 3px solid var(--time-rescale);
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+.factor {
+  min-width: 3.5em;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

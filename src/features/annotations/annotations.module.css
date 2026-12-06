@@ -213,6 +213,7 @@
 }
 
 .item {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -237,6 +238,25 @@
   border: none;
   background: none;
   text-align: left;
+}
+
+/* Icon buttons pinned to the item's top-right corner. */
+.itemActions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+}
+
+.itemActions button {
+  padding: 4px 8px;
+  font-size: 0.8125rem;
+}
+
+/* Keep the note from running under the corner buttons. */
+.item:has(.itemActions) .itemBody {
+  padding-right: 72px;
 }
 
 .itemTime {

@@ -7,7 +7,8 @@ import { usePlayer } from './PlayerProvider';
 import {
   Scrubber,
   type ScrubberMarker,
-  type ScrubberPausePoint
+  type ScrubberPausePoint,
+  type ScrubberRange
 } from './Scrubber';
 import styles from './player.module.css';
 
@@ -17,7 +18,8 @@ export function PlayerControls({
   markers,
   onMarkerClick,
   pausePoints,
-  onPausePointClick
+  onPausePointClick,
+  timeRescales
 }: {
   videoId: string;
   aspectRatio: number;
@@ -25,6 +27,7 @@ export function PlayerControls({
   onMarkerClick?: (id: number) => void;
   pausePoints?: ScrubberPausePoint[];
   onPausePointClick?: (id: number) => void;
+  timeRescales?: ScrubberRange[];
 }) {
   const { paused, toggle, currentMs, durationMs } = usePlayer();
 
@@ -47,6 +50,7 @@ export function PlayerControls({
         onMarkerClick={onMarkerClick}
         pausePoints={pausePoints}
         onPausePointClick={onPausePointClick}
+        timeRescales={timeRescales}
       />
     </div>
   );

@@ -3,6 +3,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPause, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { useState } from 'react';
+import { Accordion } from '@/components/Accordion';
 import { usePlayer } from '@/features/player/PlayerProvider';
 import { formatMsPrecise, parseTime } from '@/lib/time';
 import { usePausePoints } from './PausePointsProvider';
@@ -15,13 +16,25 @@ export function PausePointPanel() {
 
   if (readOnly && pausePoints.length === 0) return null;
 
+  const heading = (
+    <>
+      Pause points{' '}
+      <span className={annotationStyles.count}>{pausePoints.length}</span>
+    </>
+  );
+
   return (
     <section className={annotationStyles.list}>
-      <h2 className={annotationStyles.listTitle}>
-        Pause points{' '}
-        <span className={annotationStyles.count}>{pausePoints.length}</span>
-      </h2>
-      {!readOnly && <AddPausePointForm />}
+      {readOnly ? (
+        <h2 className={annotationStyles.listTitle}>{heading}</h2>
+      ) : (
+        <Accordion
+          heading={heading}
+          headingClassName={annotationStyles.listTitle}
+        >
+          <AddPausePointForm />
+        </Accordion>
+      )}
       {error && (
         <p role="alert" className={annotationStyles.error}>
           {error}{' '}
@@ -58,9 +71,11 @@ export function PausePointPanel() {
                 <button
                   type="button"
                   className="danger"
+                  aria-label="Delete"
+                  title="Delete"
                   onClick={() => remove(pausePoint.id)}
                 >
-                  <FontAwesomeIcon icon={faTrash} /> Delete
+                  <FontAwesomeIcon icon={faTrash} />
                 </button>
               )}
             </li>

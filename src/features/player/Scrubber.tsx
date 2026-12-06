@@ -16,6 +16,8 @@ export type ScrubberMarker = {
 
 export type ScrubberPausePoint = { id: number; atMs: number };
 
+export type ScrubberRange = { id: number; startMs: number; endMs: number };
+
 const THUMB_COUNT = SPRITE.columns * SPRITE.rows;
 
 export function Scrubber({
@@ -24,7 +26,8 @@ export function Scrubber({
   markers = [],
   onMarkerClick,
   pausePoints = [],
-  onPausePointClick
+  onPausePointClick,
+  timeRescales = []
 }: {
   videoId: string;
   aspectRatio: number;
@@ -32,6 +35,7 @@ export function Scrubber({
   onMarkerClick?: (id: number) => void;
   pausePoints?: ScrubberPausePoint[];
   onPausePointClick?: (id: number) => void;
+  timeRescales?: ScrubberRange[];
 }) {
   const { currentMs, durationMs, seek } = usePlayer();
   const track = useRef<HTMLDivElement>(null);
@@ -80,6 +84,17 @@ export function Scrubber({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onMarkerClick?.(marker.id)}
           aria-label={`Annotation at ${formatMs(marker.startMs)}`}
+        />
+      ))}
+
+      {timeRescales.map((range) => (
+        <div
+          key={range.id}
+          className={styles.timeRescale}
+          style={{
+            left: percent(range.startMs),
+            width: `max(4px, calc(${percent(range.endMs)} - ${percent(range.startMs)}))`
+          }}
         />
       ))}
 

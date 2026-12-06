@@ -9,6 +9,7 @@
   --danger: #dc2626;
   --annotation: #1e40af;
   --pause-point: #facc15;
+  --time-rescale: #14b8a6;
 }
 
 @media (prefers-color-scheme: dark) {

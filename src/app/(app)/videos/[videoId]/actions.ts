@@ -13,6 +13,7 @@ import {
   pausePointMs,
   shareLinkExpiry,
   type ShareLinkExpiry,
+  timeRescaleInput,
   videoTitle
 } from '@/lib/validation';
 
@@ -128,6 +129,50 @@ export async function deletePausePoint(
   return { ok: true };
 }
 
+export async function createTimeRescale(
+  videoId: string,
+  input: unknown
+): Promise<ActionResult> {
+  const user = await authorize(videoId);
+  if (!user) return notFound;
+  const parsed = timeRescaleInput.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { startMs, endMs, factor } = parsed.data;
+
+  const video = await prisma.video.findUnique({
+    where: { id: videoId },
+    select: { durationMs: true }
+  });
+  if (video?.durationMs != null && endMs > video.durationMs) {
+    return { ok: false, error: 'Time scaling runs past the end of the video.' };
+  }
+
+  // One rate at a time: ranges may touch but not overlap.
+  const overlap = await prisma.videoTimeRescale.findFirst({
+    where: { videoId, startMs: { lt: endMs }, endMs: { gt: startMs } },
+    select: { id: true }
+  });
+  if (overlap) {
+    return { ok: false, error: 'Overlaps another time scaling range.' };
+  }
+
+  await prisma.videoTimeRescale.create({
+    data: { videoId, startMs, endMs, factor, createdById: user.id }
+  });
+  refresh();
+  return { ok: true };
+}
+
+export async function deleteTimeRescale(
+  videoId: string,
+  id: number
+): Promise<ActionResult> {
+  if (!(await authorize(videoId))) return notFound;
+  await prisma.videoTimeRescale.deleteMany({ where: { id, videoId } });
+  refresh();
+  return { ok: true };
+}
+
 const EXPIRY_DAYS: Record<ShareLinkExpiry, number | null> = {
   never: null,
   '1d': 1,
@@ -174,7 +219,7 @@ export async function deleteVideo(videoId: string): Promise<ActionResult> {
   if (!(await authorize(videoId))) return notFound;
   // Files live on the worker's volumes, so the worker removes them.
   await enqueueDeleteMedia({ videoId });
-  // Annotations, pause points and share links cascade.
+  // Annotations, pause points, time scaling and share links cascade.
   await prisma.video.delete({ where: { id: videoId } });
   redirect('/');
 }

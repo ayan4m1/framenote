@@ -4,13 +4,16 @@ import { AnnotationWorkspace } from '@/features/annotations/AnnotationWorkspace'
 import { requireUser } from '@/lib/auth';
 import { listAnnotations } from '@/lib/dal/annotations';
 import { listPausePoints } from '@/lib/dal/pause-points';
+import { listTimeRescales } from '@/lib/dal/time-rescales';
 import { getVideo, listShareLinks } from '@/lib/dal/videos';
 import {
   createAnnotation,
   createPausePoint,
   createShareLink,
+  createTimeRescale,
   deleteAnnotation,
   deletePausePoint,
+  deleteTimeRescale,
   deleteVideo,
   renameVideo,
   revokeShareLink,
@@ -63,11 +66,13 @@ async function VideoDetail({
     );
   }
 
-  const [annotations, pausePoints, shareLinks] = await Promise.all([
-    listAnnotations(video.id),
-    listPausePoints(video.id),
-    listShareLinks(video.id)
-  ]);
+  const [annotations, pausePoints, timeRescales, shareLinks] =
+    await Promise.all([
+      listAnnotations(video.id),
+      listPausePoints(video.id),
+      listTimeRescales(video.id),
+      listShareLinks(video.id)
+    ]);
 
   return (
     <>
@@ -84,6 +89,11 @@ async function VideoDetail({
         pausePointActions={{
           create: createPausePoint.bind(null, video.id),
           remove: deletePausePoint.bind(null, video.id)
+        }}
+        timeRescales={timeRescales}
+        timeRescaleActions={{
+          create: createTimeRescale.bind(null, video.id),
+          remove: deleteTimeRescale.bind(null, video.id)
         }}
       />
       <ShareLinks

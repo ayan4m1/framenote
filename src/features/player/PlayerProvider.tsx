@@ -11,6 +11,9 @@ import {
   type ReactNode,
   type RefObject
 } from 'react';
+import { timeRescaleAt } from '@/features/time-rescales/types';
+
+type TimeRescaleRange = { startMs: number; endMs: number; factor: number };
 
 type PlayerContextValue = {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -38,11 +41,14 @@ const PlayerContext = createContext<PlayerContextValue | null>(null);
 export function PlayerProvider({
   initialDurationMs = 0,
   pausePointsMs = [],
+  timeRescales = [],
   children
 }: {
   initialDurationMs?: number;
   // Playback stops when it crosses one of these; playing again resumes.
   pausePointsMs?: number[];
+  // Playback runs at `factor` x speed inside each range, 1x elsewhere.
+  timeRescales?: TimeRescaleRange[];
   children: ReactNode;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -56,6 +62,17 @@ export function PlayerProvider({
   useEffect(() => {
     pausePointsRef.current = pausePointsMs;
   }, [pausePointsMs]);
+  const timeRescalesRef = useRef(timeRescales);
+  useEffect(() => {
+    timeRescalesRef.current = timeRescales;
+  }, [timeRescales]);
+
+  // Sets the playback rate for position `ms`; called every frame while
+  // playing and on seek/play so a new position starts at the right speed.
+  const applyRate = useCallback((video: HTMLVideoElement, ms: number) => {
+    const rate = timeRescaleAt(timeRescalesRef.current, ms)?.factor ?? 1;
+    if (video.playbackRate !== rate) video.playbackRate = rate;
+  }, []);
   // Playback position at the previous frame; a pause point fires when it lies
   // in (lastMs, now]. Seeks and resumes reset it, so jumping over a point or
   // resuming from exactly on one doesn't stop again.
@@ -87,12 +104,13 @@ export function PlayerProvider({
           return;
         }
         lastMsRef.current = now;
+        applyRate(video, now);
       }
       sync();
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [paused, sync]);
+  }, [paused, sync, applyRate]);
 
   const value = useMemo<PlayerContextValue>(() => {
     const play = () => void videoRef.current?.play();
@@ -111,6 +129,7 @@ export function PlayerProvider({
         if (!video) return;
         video.currentTime = Math.max(0, ms) / 1000;
         lastMsRef.current = Math.max(0, Math.round(ms));
+        applyRate(video, lastMsRef.current);
         setCurrentMs(lastMsRef.current);
         setHaltedAtMs(null);
       },
@@ -123,7 +142,10 @@ export function PlayerProvider({
         },
         onPlay: () => {
           const video = videoRef.current;
-          if (video) lastMsRef.current = Math.round(video.currentTime * 1000);
+          if (video) {
+            lastMsRef.current = Math.round(video.currentTime * 1000);
+            applyRate(video, lastMsRef.current);
+          }
           setHaltedAtMs(null);
           setPaused(false);
         },
@@ -135,7 +157,7 @@ export function PlayerProvider({
         onSeeked: sync
       }
     };
-  }, [currentMs, durationMs, paused, haltedAtMs, sync]);
+  }, [currentMs, durationMs, paused, haltedAtMs, sync, applyRate]);
 
   return <PlayerContext value={value}>{children}</PlayerContext>;
 }

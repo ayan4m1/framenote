@@ -11,16 +11,17 @@ datasource db {
 }
 
 model User {
-  id               Int               @id @default(autoincrement())
-  email            String            @unique
-  name             String?
+  id                Int                @id @default(autoincrement())
+  email             String             @unique
+  name              String?
   // bcrypt hash (includes salt and cost); never select this outside auth code.
-  passwordHash     String
-  createdAt        DateTime          @default(now())
-  videos           Video[]
-  videoAnnotations VideoAnnotation[]
-  videoPausePoints VideoPausePoint[]
-  shareLinks       ShareLink[]
+  passwordHash      String
+  createdAt         DateTime           @default(now())
+  videos            Video[]
+  videoAnnotations  VideoAnnotation[]
+  videoPausePoints  VideoPausePoint[]
+  videoTimeRescales VideoTimeRescale[]
+  shareLinks        ShareLink[]
 }
 
 enum VideoStatus {
@@ -31,20 +32,21 @@ enum VideoStatus {
 }
 
 model Video {
-  id               String            @id @default(cuid())
-  title            String
-  status           VideoStatus       @default(UPLOADING)
-  durationMs       Int?
-  width            Int?
-  height           Int?
-  error            String?
-  hash             String?           @unique
-  uploader         User              @relation(fields: [uploaderId], references: [id])
-  uploaderId       Int
-  createdAt        DateTime          @default(now())
-  videoAnnotations VideoAnnotation[]
-  videoPausePoints VideoPausePoint[]
-  shareLinks       ShareLink[]
+  id                String             @id @default(cuid())
+  title             String
+  status            VideoStatus        @default(UPLOADING)
+  durationMs        Int?
+  width             Int?
+  height            Int?
+  error             String?
+  hash              String?            @unique
+  uploader          User               @relation(fields: [uploaderId], references: [id])
+  uploaderId        Int
+  createdAt         DateTime           @default(now())
+  videoAnnotations  VideoAnnotation[]
+  videoPausePoints  VideoPausePoint[]
+  videoTimeRescales VideoTimeRescale[]
+  shareLinks        ShareLink[]
 }
 
 model VideoAnnotation {
@@ -78,6 +80,21 @@ model VideoPausePoint {
   createdById Int
 
   @@unique([videoId, atMs])
+}
+
+// Plays [startMs, endMs) at `factor` x speed (0.25..4).
+model VideoTimeRescale {
+  id          Int      @id @default(autoincrement())
+  video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoId     String
+  startMs     Int
+  endMs       Int
+  factor      Float
+  createdAt   DateTime @default(now())
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdById Int
+
+  @@index([videoId, startMs])
 }
 
 model ShareLink {

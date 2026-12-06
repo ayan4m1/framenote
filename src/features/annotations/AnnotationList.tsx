@@ -132,9 +132,11 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
         selected &&
         !readOnly &&
         !annotation.pending && (
-          <div className={styles.actions}>
+          <div className={styles.itemActions}>
             <button
               type="button"
+              aria-label="Edit"
+              title="Edit"
               onClick={() => {
                 setColor(annotation.color);
                 setTiming({
@@ -144,14 +146,16 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
                 setEditing(true);
               }}
             >
-              <FontAwesomeIcon icon={faPen} /> Edit
+              <FontAwesomeIcon icon={faPen} />
             </button>
             <button
               type="button"
               className="danger"
+              aria-label="Delete"
+              title="Delete"
               onClick={() => remove(annotation.id)}
             >
-              <FontAwesomeIcon icon={faTrash} /> Delete
+              <FontAwesomeIcon icon={faTrash} />
             </button>
           </div>
         )

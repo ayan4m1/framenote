@@ -68,6 +68,18 @@
   outline: 2px solid var(--foreground);
 }
 
+/* Time rescales: ranges below the rail, mirroring the annotation markers
+   above it. Decorative, so clicks fall through to the scrubber. */
+.timeRescale {
+  position: absolute;
+  bottom: 4px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--time-rescale);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
 /* Pause points: a thin bar across the rail with a diamond cap, so they read
    differently from the annotation ranges above the rail. */
 .pausePoint {

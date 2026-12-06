@@ -11,6 +11,13 @@ import {
   type PausePointActions
 } from '@/features/pause-points/PausePointsProvider';
 import type { PausePoint } from '@/features/pause-points/types';
+import { TimeRescalePanel } from '@/features/time-rescales/TimeRescalePanel';
+import {
+  TimeRescalesProvider,
+  useTimeRescales,
+  type TimeRescaleActions
+} from '@/features/time-rescales/TimeRescalesProvider';
+import type { TimeRescale } from '@/features/time-rescales/types';
 import { AnnotationForm } from './AnnotationForm';
 import { AnnotationList } from './AnnotationList';
 import { AnnotationOverlay } from './AnnotationOverlay';
@@ -36,17 +43,26 @@ export function AnnotationWorkspace({
   annotations,
   actions,
   pausePoints,
-  pausePointActions
+  pausePointActions,
+  timeRescales,
+  timeRescaleActions
 }: {
   video: WorkspaceVideo;
   annotations: Annotation[];
   actions?: AnnotationActions;
   pausePoints: PausePoint[];
   pausePointActions?: PausePointActions;
+  timeRescales: TimeRescale[];
+  timeRescaleActions?: TimeRescaleActions;
 }) {
   return (
     <PausePointsProvider pausePoints={pausePoints} actions={pausePointActions}>
-      <Workspace video={video} annotations={annotations} actions={actions} />
+      <TimeRescalesProvider
+        timeRescales={timeRescales}
+        actions={timeRescaleActions}
+      >
+        <Workspace video={video} annotations={annotations} actions={actions} />
+      </TimeRescalesProvider>
     </PausePointsProvider>
   );
 }
@@ -65,6 +81,7 @@ function Workspace({
     () => pausePoints.map((p) => p.atMs),
     [pausePoints]
   );
+  const { timeRescales } = useTimeRescales();
   const aspectRatio =
     video.width && video.height ? video.width / video.height : 16 / 9;
 
@@ -72,6 +89,7 @@ function Workspace({
     <PlayerProvider
       initialDurationMs={video.durationMs ?? 0}
       pausePointsMs={pausePointsMs}
+      timeRescales={timeRescales}
     >
       <AnnotationsProvider annotations={annotations} actions={actions}>
         <div className={styles.workspace}>
@@ -89,6 +107,7 @@ function Workspace({
             <AnnotationForm />
             <AnnotationList />
             <PausePointPanel />
+            <TimeRescalePanel />
           </aside>
         </div>
       </AnnotationsProvider>
@@ -106,6 +125,7 @@ function AnnotatedControls({
   const { seek, pause } = usePlayer();
   const { annotations, selectedId, select } = useAnnotations();
   const { pausePoints } = usePausePoints();
+  const { timeRescales } = useTimeRescales();
 
   return (
     <PlayerControls
@@ -132,6 +152,7 @@ function AnnotatedControls({
         pause();
         seek(pausePoint.atMs);
       }}
+      timeRescales={timeRescales}
     />
   );
 }

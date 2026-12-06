@@ -61,6 +61,21 @@ export type AnnotationInput = z.infer<typeof annotationInput>;
 // Where playback stops, in ms from the start of the video.
 export const pausePointMs = z.number().int().min(0);
 
+// Playback speed limits for a time scaling range.
+export const TIME_RESCALE_MIN = 0.25;
+export const TIME_RESCALE_MAX = 4;
+
+export const timeRescaleInput = z
+  .object({
+    startMs: z.number().int().min(0),
+    endMs: z.number().int().min(0),
+    factor: z.number().min(TIME_RESCALE_MIN).max(TIME_RESCALE_MAX)
+  })
+  .refine((r) => r.endMs > r.startMs, {
+    message: 'End must be after start',
+    path: ['endMs']
+  });
+
 export const emailInput = z
   .string()
   .trim()
