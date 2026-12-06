@@ -108,7 +108,7 @@ If `SIGNUP_ENABLED=false`, or you just prefer the CLI, create accounts with the 
 docker compose exec worker node dist/create-user.mjs you@example.com --name "Your Name"
 ```
 
-It prompts for the password. To script it, pipe the password on stdin and add `-T`:
+It prompts for the password and for the role (`user` or `admin`, default `user`); pass `--role admin` to skip the role prompt. To script it, pipe the password on stdin and add `-T`; the role then defaults to `user` unless `--role` is given:
 
 ```bash
 printf '%s\n' "$PASSWORD" | docker compose exec -T worker node dist/create-user.mjs you@example.com

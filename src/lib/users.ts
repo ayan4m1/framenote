@@ -1,15 +1,20 @@
 // Shared by the sign-up action and scripts/create-user.ts, so no server-only
 // or next/* imports here.
 import { Prisma } from '@/generated/prisma/client';
+import type { UserRole } from '@/generated/prisma/enums';
 import { hashPassword, verifyNothing, verifyPassword } from '@/lib/password';
 import { prisma } from '@/lib/prisma';
 import { emailInput, newUserInput, type NewUserInput } from '@/lib/validation';
 
 export type CreateUserResult =
-  | { ok: true; user: { id: number; email: string } }
+  | { ok: true; user: { id: number; email: string; role: UserRole } }
   | { ok: false; error: string };
 
-export async function createUser(input: NewUserInput): Promise<CreateUserResult> {
+// `role` is separate from the validated input so sign-up can never set it.
+export async function createUser(
+  input: NewUserInput,
+  role: UserRole = 'USER'
+): Promise<CreateUserResult> {
   const parsed = newUserInput.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
@@ -18,8 +23,8 @@ export async function createUser(input: NewUserInput): Promise<CreateUserResult>
 
   try {
     const user = await prisma.user.create({
-      data: { email, name, passwordHash: await hashPassword(password) },
-      select: { id: true, email: true }
+      data: { email, name, role, passwordHash: await hashPassword(password) },
+      select: { id: true, email: true, role: true }
     });
     return { ok: true, user };
   } catch (error) {
