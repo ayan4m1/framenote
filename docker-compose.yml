@@ -25,6 +25,7 @@ services:
 
   # Next.js (App Router, output: "standalone"): pages, route handlers, SSE.
   web:
+    image: ghcr.io/ayan4m1/framenote-web:${TAG:-latest}
     build:
       dockerfile: web.Dockerfile
       target: runner
@@ -51,6 +52,7 @@ services:
   # Background jobs (pg-boss on Postgres): ffprobe/ffmpeg transcode, poster,
   # timeline thumbnail sprite, cleanup.
   worker:
+    image: ghcr.io/ayan4m1/framenote-worker:${TAG:-latest}
     build:
       dockerfile: worker.Dockerfile
     environment: *app-env
@@ -106,6 +108,7 @@ services:
 
   # One-shot: apply Prisma migrations before web/worker start.
   migrate:
+    image: ghcr.io/ayan4m1/framenote-migrate:${TAG:-latest}
     build:
       dockerfile: web.Dockerfile
       target: migrate
