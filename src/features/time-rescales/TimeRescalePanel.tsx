@@ -1,7 +1,7 @@
 'use client';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faGauge, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faGauge, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { useState } from 'react';
 import { Accordion } from '@/components/Accordion';
 import { usePlayer } from '@/features/player/PlayerProvider';
@@ -14,8 +14,7 @@ import styles from './time-rescales.module.css';
 
 export function TimeRescalePanel() {
   const { seek, pause } = usePlayer();
-  const { timeRescales, readOnly, error, clearError, remove } =
-    useTimeRescales();
+  const { timeRescales, readOnly, error, remove } = useTimeRescales();
 
   if (readOnly && timeRescales.length === 0) return null;
 
@@ -40,10 +39,7 @@ export function TimeRescalePanel() {
       )}
       {error && (
         <p role="alert" className={annotationStyles.error}>
-          {error}{' '}
-          <button type="button" onClick={clearError}>
-            <FontAwesomeIcon icon={faXmark} /> Dismiss
-          </button>
+          {error}
         </p>
       )}
       {timeRescales.length === 0 ? (

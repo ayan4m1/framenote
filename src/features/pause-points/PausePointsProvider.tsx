@@ -40,7 +40,6 @@ type PausePointsContextValue = {
   pausePoints: PausePoint[];
   readOnly: boolean;
   error: string | null;
-  clearError(): void;
   add(atMs: number): void;
   remove(id: number): void;
 };
@@ -75,7 +74,6 @@ export function PausePointsProvider({
     pausePoints,
     readOnly: !actions,
     error,
-    clearError: () => setError(null),
     add: (atMs) => {
       if (!actions) return;
       run(

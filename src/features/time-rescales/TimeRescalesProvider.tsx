@@ -47,7 +47,6 @@ type TimeRescalesContextValue = {
   timeRescales: TimeRescale[];
   readOnly: boolean;
   error: string | null;
-  clearError(): void;
   add(input: TimeRescaleInput): void;
   remove(id: number): void;
 };
@@ -84,7 +83,6 @@ export function TimeRescalesProvider({
     timeRescales,
     readOnly: !actions,
     error,
-    clearError: () => setError(null),
     add: (input) => {
       if (!actions) return;
       run(

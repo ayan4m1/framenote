@@ -53,7 +53,6 @@ type AnnotationsContextValue = {
   colorOf(annotation: Annotation): string;
   previewColor(preview: { id: number; color: string } | null): void;
   error: string | null;
-  clearError(): void;
   saveDraft(fields: Pick<Annotation, 'note' | 'startMs' | 'endMs'>): void;
   update(id: number, patch: AnnotationPatch): void;
   remove(id: number): void;
@@ -104,7 +103,6 @@ export function AnnotationsProvider({
         : annotation.color,
     previewColor,
     error,
-    clearError: () => setError(null),
     saveDraft: (fields) => {
       if (!actions || !draft) return;
       const input = { ...draft, ...fields };

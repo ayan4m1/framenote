@@ -21,7 +21,7 @@ import type { Annotation, AnnotationPatch } from './types';
 import styles from './annotations.module.css';
 
 export function AnnotationList() {
-  const { annotations, error, clearError } = useAnnotations();
+  const { annotations, error } = useAnnotations();
 
   return (
     <section className={styles.list}>
@@ -30,10 +30,7 @@ export function AnnotationList() {
       </h2>
       {error && (
         <p role="alert" className={styles.error}>
-          {error}{' '}
-          <button type="button" onClick={clearError}>
-            <FontAwesomeIcon icon={faXmark} /> Dismiss
-          </button>
+          {error}
         </p>
       )}
       {annotations.length === 0 ? (

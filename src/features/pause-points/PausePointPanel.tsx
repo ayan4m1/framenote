@@ -1,7 +1,7 @@
 'use client';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPause, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faPause, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { useState } from 'react';
 import { Accordion } from '@/components/Accordion';
 import { usePlayer } from '@/features/player/PlayerProvider';
@@ -12,7 +12,7 @@ import styles from './pause-points.module.css';
 
 export function PausePointPanel() {
   const { seek, pause } = usePlayer();
-  const { pausePoints, readOnly, error, clearError, remove } = usePausePoints();
+  const { pausePoints, readOnly, error, remove } = usePausePoints();
 
   if (readOnly && pausePoints.length === 0) return null;
 
@@ -37,10 +37,7 @@ export function PausePointPanel() {
       )}
       {error && (
         <p role="alert" className={annotationStyles.error}>
-          {error}{' '}
-          <button type="button" onClick={clearError}>
-            <FontAwesomeIcon icon={faXmark} /> Dismiss
-          </button>
+          {error}
         </p>
       )}
       {pausePoints.length === 0 ? (
