@@ -58,10 +58,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.meta a {
-  color: var(--accent);
-}
-
 .progress {
   width: 100%;
   height: 6px;

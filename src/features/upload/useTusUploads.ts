@@ -111,10 +111,15 @@ export function useTusUploads(maxSize: number) {
     [patch]
   );
 
+  const dismiss = useCallback((key: string) => {
+    uploads.current.delete(key);
+    setItems((current) => current.filter((item) => item.key !== key));
+  }, []);
+
   useEffect(() => {
     const active = uploads.current;
     return () => active.forEach((upload) => upload.abort());
   }, []);
 
-  return { items, add, pause, resume };
+  return { items, add, pause, resume, dismiss };
 }

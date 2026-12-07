@@ -6,16 +6,17 @@ import {
   faFolderOpen,
   faPause,
   faPlay,
-  faRotateRight
+  faRotateRight,
+  faXmark
 } from '@fortawesome/free-solid-svg-icons';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { formatBytes } from '@/lib/uploads';
 import { useTusUploads, type UploadItem } from './useTusUploads';
 import styles from './Uploader.module.css';
 
 export function Uploader({ maxSize }: { maxSize: number }) {
-  const { items, add, pause, resume } = useTusUploads(maxSize);
+  const { items, add, pause, resume, dismiss } = useTusUploads(maxSize);
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -60,6 +61,7 @@ export function Uploader({ maxSize }: { maxSize: number }) {
               item={item}
               onPause={() => pause(item.key)}
               onResume={() => resume(item.key)}
+              onDismiss={() => dismiss(item.key)}
             />
           ))}
         </ul>
@@ -71,12 +73,15 @@ export function Uploader({ maxSize }: { maxSize: number }) {
 function UploadRow({
   item,
   onPause,
-  onResume
+  onResume,
+  onDismiss
 }: {
   item: UploadItem;
   onPause: () => void;
   onResume: () => void;
+  onDismiss: () => void;
 }) {
+  const router = useRouter();
   const percent = Math.round(item.progress * 100);
 
   return (
@@ -85,9 +90,23 @@ function UploadRow({
         <span className={styles.name}>{item.name}</span>
         <span className={styles.meta}>
           {item.state === 'done' && item.videoId && (
-            <Link href={`/videos/${item.videoId}`}>
-              Open <FontAwesomeIcon icon={faArrowRight} />
-            </Link>
+            <>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => router.push(`/videos/${item.videoId}`)}
+              >
+                Open <FontAwesomeIcon icon={faArrowRight} />
+              </button>
+              <button
+                type="button"
+                onClick={onDismiss}
+                aria-label="Dismiss"
+                title="Dismiss"
+              >
+                <FontAwesomeIcon icon={faXmark} />
+              </button>
+            </>
           )}
           {item.state === 'uploading' && (
             <>
