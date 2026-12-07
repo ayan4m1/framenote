@@ -114,6 +114,17 @@ It prompts for the password and for the role (`user` or `admin`, default `user`)
 printf '%s\n' "$PASSWORD" | docker compose exec -T worker node dist/create-user.mjs you@example.com
 ```
 
+### Backfilling frame rates
+
+Videos processed before frame rates were stored step frames at an assumed 30 fps. To read their real frame rate from the processed files:
+
+```bash
+docker compose exec worker node dist/backfill-fps.mjs --dry-run   # preview
+docker compose exec worker node dist/backfill-fps.mjs
+```
+
+It only touches ready videos with no frame rate, so it is safe to run again.
+
 ### Common operations
 
 ```bash

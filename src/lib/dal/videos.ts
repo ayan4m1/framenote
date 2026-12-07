@@ -11,6 +11,7 @@ const videoSelect = {
   durationMs: true,
   width: true,
   height: true,
+  fps: true,
   error: true,
   createdAt: true
 } as const;

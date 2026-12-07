@@ -24,7 +24,16 @@ export type ProbeResult = {
   width: number | null;
   height: number | null;
   durationMs: number;
+  fps: number | null;
 };
+
+// ffprobe rates are fractions like "30000/1001"; "0/0" means unknown.
+function parseRate(rate: string | undefined) {
+  if (!rate) return null;
+  const [num, den = '1'] = rate.split('/');
+  const fps = Number(num) / Number(den);
+  return Number.isFinite(fps) && fps > 0 ? fps : null;
+}
 
 export async function probe(file: string): Promise<ProbeResult> {
   const output = await run('ffprobe', [
@@ -43,6 +52,8 @@ export async function probe(file: string): Promise<ProbeResult> {
       width?: number;
       height?: number;
       duration?: string;
+      avg_frame_rate?: string;
+      r_frame_rate?: string;
     }[];
   };
   const video = data.streams?.find((s) => s.codec_type === 'video');
@@ -52,7 +63,8 @@ export async function probe(file: string): Promise<ProbeResult> {
     hasVideo: Boolean(video),
     width: video?.width ?? null,
     height: video?.height ?? null,
-    durationMs: Number.isFinite(seconds) ? Math.round(seconds * 1000) : 0
+    durationMs: Number.isFinite(seconds) ? Math.round(seconds * 1000) : 0,
+    fps: parseRate(video?.avg_frame_rate) ?? parseRate(video?.r_frame_rate)
   };
 }
 

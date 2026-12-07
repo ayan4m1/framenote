@@ -13,8 +13,10 @@ FROM deps AS build
 COPY . .
 # dist/create-user.mjs is the account CLI (scripts/create-user.ts), for
 # `docker compose exec worker node dist/create-user.mjs <email>`.
+# dist/backfill-fps.mjs fills in Video.fps for older videos.
 RUN yarn prisma generate \
  && npx esbuild worker=src/worker/index.ts create-user=scripts/create-user.ts \
+      backfill-fps=scripts/backfill-fps.ts \
       --bundle --platform=node --target=node24 --format=esm \
       --packages=external --outdir=dist --out-extension:.js=.mjs \
  && yarn workspaces focus --all --production

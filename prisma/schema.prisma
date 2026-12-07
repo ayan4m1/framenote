@@ -44,6 +44,8 @@ model Video {
   durationMs        Int?
   width             Int?
   height            Int?
+  // Average frame rate of the processed MP4; used for frame stepping.
+  fps               Float?
   error             String?
   // Size of the original upload, counted against MAX_USER_UPLOAD_SIZE.
   sizeBytes         BigInt             @default(0)

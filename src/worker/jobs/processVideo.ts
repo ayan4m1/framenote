@@ -65,7 +65,8 @@ export async function processVideo(videoId: string) {
         hash,
         durationMs: output.durationMs,
         width: output.width,
-        height: output.height
+        height: output.height,
+        fps: output.fps
       }
     });
 
