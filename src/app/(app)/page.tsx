@@ -2,18 +2,46 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { VideoCard } from '@/components/VideoCard';
 import { requireUser } from '@/lib/auth';
-import { listVideos } from '@/lib/dal/videos';
+import { getStorageUsed, listVideos } from '@/lib/dal/videos';
+import { formatBytes, maxUserUploadSize } from '@/lib/uploads';
 import styles from './app.module.css';
 import library from './library.module.css';
 
 export default function LibraryPage() {
   return (
     <>
-      <h1 className={styles.heading}>Library</h1>
+      <div className={library.header}>
+        <h1 className={styles.heading}>Library</h1>
+        <Suspense>
+          <StorageUsage />
+        </Suspense>
+      </div>
       <Suspense fallback={<p className={library.empty}>Loading videos…</p>}>
         <VideoGrid />
       </Suspense>
     </>
+  );
+}
+
+async function StorageUsage() {
+  const user = await requireUser();
+  const used = await getStorageUsed(user.id);
+  const limit = maxUserUploadSize();
+  const ratio = Math.min(used / limit, 1);
+
+  return (
+    <div className={library.storage}>
+      <span>
+        {formatBytes(used)} of {formatBytes(limit)} used
+      </span>
+      <progress
+        max={limit}
+        value={Math.min(used, limit)}
+        aria-label="Storage used"
+        className={library.storageBar}
+        data-full={ratio >= 0.9 || undefined}
+      />
+    </div>
   );
 }
 

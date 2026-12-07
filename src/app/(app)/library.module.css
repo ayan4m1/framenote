@@ -1,3 +1,35 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+
+.header h1 {
+  margin-bottom: 0;
+}
+
+.storage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.storageBar {
+  width: 200px;
+  height: 6px;
+  accent-color: var(--accent);
+}
+
+.storageBar[data-full] {
+  accent-color: var(--danger);
+}
+
 .grid {
   list-style: none;
   display: grid;

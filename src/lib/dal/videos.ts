@@ -24,6 +24,15 @@ export function listVideos(uploaderId: number) {
   });
 }
 
+// Bytes counted against the user's MAX_USER_UPLOAD_SIZE quota.
+export async function getStorageUsed(uploaderId: number) {
+  const { _sum } = await prisma.video.aggregate({
+    where: { uploaderId },
+    _sum: { sizeBytes: true }
+  });
+  return Number(_sum.sizeBytes ?? 0);
+}
+
 export function getVideo(id: string, uploaderId: number) {
   return prisma.video.findFirst({
     where: { id, uploaderId },
