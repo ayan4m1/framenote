@@ -269,3 +269,17 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Fullscreen covers the stage and controls; the stage leaves room for the
+   two control rows below it. */
+.main:fullscreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 16px;
+  background: var(--background);
+}
+
+.main:fullscreen .stage {
+  width: min(100%, calc((100vh - 140px) * var(--aspect)));
+}

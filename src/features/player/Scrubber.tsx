@@ -37,7 +37,7 @@ export function Scrubber({
   onPausePointClick?: (id: number) => void;
   timeRescales?: ScrubberRange[];
 }) {
-  const { currentMs, durationMs, seek } = usePlayer();
+  const { currentMs, durationMs, seek, loop } = usePlayer();
   const track = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const dragging = useRef(false);
@@ -67,6 +67,16 @@ export function Scrubber({
       onPointerUp={() => (dragging.current = false)}
       onPointerLeave={() => setHover(null)}
     >
+      {loop.aMs !== null && (
+        <div
+          className={styles.loopRange}
+          data-open={loop.bMs === null || undefined}
+          style={{
+            left: percent(loop.aMs),
+            width: `max(2px, calc(${percent(loop.bMs ?? loop.aMs)} - ${percent(loop.aMs)}))`
+          }}
+        />
+      )}
       <div className={styles.rail} />
       <div className={styles.played} style={{ width: percent(currentMs) }} />
 

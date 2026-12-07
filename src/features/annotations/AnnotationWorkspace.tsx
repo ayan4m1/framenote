@@ -1,8 +1,17 @@
 'use client';
 
-import { useMemo, type CSSProperties } from 'react';
-import { PlayerControls } from '@/features/player/PlayerControls';
-import { PlayerProvider, usePlayer } from '@/features/player/PlayerProvider';
+import { useMemo, useState, type CSSProperties } from 'react';
+import {
+  PlayerControls,
+  type ShortcutHelp
+} from '@/features/player/PlayerControls';
+import {
+  DEFAULT_FPS,
+  PlayerProvider,
+  SPEEDS,
+  usePlayer
+} from '@/features/player/PlayerProvider';
+import { useShortcuts } from '@/features/player/useShortcuts';
 import { VideoPlayer } from '@/features/player/VideoPlayer';
 import { PausePointPanel } from '@/features/pause-points/PausePointPanel';
 import {
@@ -34,7 +43,25 @@ type WorkspaceVideo = {
   width: number | null;
   height: number | null;
   durationMs: number | null;
+  fps: number | null;
 };
+
+// Shown in the shortcut help; `owner` ones need edit rights.
+const SHORTCUTS: (ShortcutHelp & { owner?: boolean })[] = [
+  { keys: 'Space / K', action: 'Play / pause' },
+  { keys: 'J / L', action: 'Back / forward 5 s' },
+  { keys: ', / .', action: 'Previous / next frame' },
+  { keys: '← / →', action: 'Previous / next frame (Shift: 1 s)' },
+  { keys: '< / >', action: 'Slower / faster' },
+  { keys: 'M', action: 'Mute' },
+  { keys: 'F', action: 'Fullscreen' },
+  { keys: '[ / ]', action: 'Set loop start / end' },
+  { keys: '\\', action: 'Clear loop' },
+  { keys: 'P', action: 'Add pause point here', owner: true },
+  { keys: 'Delete', action: 'Delete selected annotation', owner: true },
+  { keys: 'Esc', action: 'Cancel drawing / deselect' },
+  { keys: '?', action: 'Show / hide shortcuts' }
+];
 
 // Player + annotation overlay + sidebar. Used by the owner's video page
 // (with actions) and by share links (read-only).
@@ -88,42 +115,128 @@ function Workspace({
   return (
     <PlayerProvider
       initialDurationMs={video.durationMs ?? 0}
+      fps={video.fps ?? DEFAULT_FPS}
       pausePointsMs={pausePointsMs}
       timeRescales={timeRescales}
     >
       <AnnotationsProvider annotations={annotations} actions={actions}>
-        <div className={styles.workspace}>
-          <div className={styles.main}>
-            <div
-              className={styles.stage}
-              style={{ '--aspect': aspectRatio } as CSSProperties}
-            >
-              <VideoPlayer videoId={video.id} />
-              <AnnotationOverlay />
-            </div>
-            <AnnotatedControls videoId={video.id} aspectRatio={aspectRatio} />
-          </div>
-          <aside className={styles.sidebar}>
-            <AnnotationForm />
-            <AnnotationList />
-            <PausePointPanel />
-            <TimeRescalePanel />
-          </aside>
-        </div>
+        <WorkspaceLayout videoId={video.id} aspectRatio={aspectRatio} />
       </AnnotationsProvider>
     </PlayerProvider>
   );
 }
 
-function AnnotatedControls({
+function WorkspaceLayout({
   videoId,
   aspectRatio
 }: {
   videoId: string;
   aspectRatio: number;
 }) {
+  const { fullscreenRef } = usePlayer();
+  const [helpOpen, setHelpOpen] = useState(false);
+  const toggleHelp = () => setHelpOpen((open) => !open);
+
+  return (
+    <div className={styles.workspace}>
+      <WorkspaceShortcuts helpOpen={helpOpen} onToggleHelp={toggleHelp} />
+      <div ref={fullscreenRef} className={styles.main}>
+        <div
+          className={styles.stage}
+          style={{ '--aspect': aspectRatio } as CSSProperties}
+        >
+          <VideoPlayer videoId={videoId} />
+          <AnnotationOverlay />
+        </div>
+        <AnnotatedControls
+          videoId={videoId}
+          aspectRatio={aspectRatio}
+          helpOpen={helpOpen}
+          onToggleHelp={toggleHelp}
+        />
+      </div>
+      <aside className={styles.sidebar}>
+        <AnnotationForm />
+        <AnnotationList />
+        <PausePointPanel />
+        <TimeRescalePanel />
+      </aside>
+    </div>
+  );
+}
+
+function WorkspaceShortcuts({
+  helpOpen,
+  onToggleHelp
+}: {
+  helpOpen: boolean;
+  onToggleHelp: () => void;
+}) {
+  const player = usePlayer();
+  const { readOnly, selectedId, select, draft, setDraft, remove } =
+    useAnnotations();
+  const pausePoints = usePausePoints();
+
+  const changeSpeed = (step: number) => {
+    const index = SPEEDS.findIndex((s) => s === player.speed);
+    const next = Math.min(SPEEDS.length - 1, Math.max(0, index + step));
+    player.setSpeed(SPEEDS[index === -1 ? SPEEDS.indexOf(1) : next]);
+  };
+  const deleteSelected = () => {
+    if (readOnly || selectedId === null) return false;
+    remove(selectedId);
+  };
+
+  useShortcuts({
+    ' ': player.toggle,
+    k: player.toggle,
+    j: () => player.seekBy(-5000),
+    l: () => player.seekBy(5000),
+    ',': () => player.stepFrames(-1),
+    '.': () => player.stepFrames(1),
+    ArrowLeft: (event) =>
+      event.shiftKey ? player.seekBy(-1000) : player.stepFrames(-1),
+    ArrowRight: (event) =>
+      event.shiftKey ? player.seekBy(1000) : player.stepFrames(1),
+    '<': () => changeSpeed(-1),
+    '>': () => changeSpeed(1),
+    m: player.toggleMute,
+    f: player.toggleFullscreen,
+    '[': () => player.setLoopPoint('a'),
+    ']': () => player.setLoopPoint('b'),
+    '\\': player.clearLoop,
+    p: () => {
+      if (pausePoints.readOnly) return false;
+      pausePoints.add(player.currentMs);
+    },
+    Delete: deleteSelected,
+    Backspace: deleteSelected,
+    Escape: () => {
+      if (helpOpen) onToggleHelp();
+      else if (draft) setDraft(null);
+      else if (selectedId !== null) select(null);
+      else return false;
+    },
+    '?': onToggleHelp
+  });
+
+  return null;
+}
+
+function AnnotatedControls({
+  videoId,
+  aspectRatio,
+  helpOpen,
+  onToggleHelp
+}: {
+  videoId: string;
+  aspectRatio: number;
+  helpOpen: boolean;
+  onToggleHelp: () => void;
+}) {
   const { seek, pause } = usePlayer();
-  const { annotations, selectedId, select, colorOf } = useAnnotations();
+  const { annotations, readOnly, selectedId, select, colorOf } =
+    useAnnotations();
   const { pausePoints } = usePausePoints();
   const { timeRescales } = useTimeRescales();
 
@@ -157,6 +270,9 @@ function AnnotatedControls({
         seek(pausePoint.atMs);
       }}
       timeRescales={timeRescales}
+      shortcuts={SHORTCUTS.filter((s) => !s.owner || !readOnly)}
+      helpOpen={helpOpen}
+      onToggleHelp={onToggleHelp}
     />
   );
 }
