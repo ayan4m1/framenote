@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { Uploader } from '@/features/upload/Uploader';
-import { maxUploadSize } from '@/lib/uploads';
+import { requireUser } from '@/lib/auth';
+import { getUploadLimits } from '@/lib/dal/upload-limits';
 import styles from '../app.module.css';
 
 export const metadata: Metadata = { title: 'Upload · Framenote' };
@@ -19,7 +19,7 @@ export default function UploadPage() {
 }
 
 async function ConfiguredUploader() {
-  // Read MAX_UPLOAD_SIZE per request, not once at build time.
-  await connection();
-  return <Uploader maxSize={maxUploadSize()} />;
+  const user = await requireUser();
+  const { perFile } = await getUploadLimits(user.id);
+  return <Uploader maxSize={perFile} />;
 }

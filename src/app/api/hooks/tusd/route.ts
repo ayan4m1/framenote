@@ -1,7 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { enqueueProcessVideo } from '@/lib/queue';
 import { sessionFromCookieHeader } from '@/lib/session';
-import { formatBytes, maxUserUploadSize } from '@/lib/uploads';
+import { getUploadLimits } from '@/lib/dal/upload-limits';
+import { formatBytes } from '@/lib/uploads';
 
 // tusd v2 HTTP hooks (see -hooks-http in docker-compose.yml). Caddy returns
 // 404 for /api/hooks/* so only tusd, inside the compose network, reaches this.
@@ -25,11 +26,16 @@ type HookResponse = {
 };
 
 function reject(statusCode: number, body: string): HookResponse {
-  return { RejectUpload: true, HTTPResponse: { StatusCode: statusCode, Body: body } };
+  return {
+    RejectUpload: true,
+    HTTPResponse: { StatusCode: statusCode, Body: body }
+  };
 }
 
 async function preCreate({ Upload, HTTPRequest }: HookRequest['Event']) {
-  const cookie = (HTTPRequest.Header.Cookie ?? HTTPRequest.Header.cookie)?.join('; ');
+  const cookie = (HTTPRequest.Header.Cookie ?? HTTPRequest.Header.cookie)?.join(
+    '; '
+  );
   const session = sessionFromCookieHeader(cookie);
   if (!session) return reject(401, 'Not signed in');
 
@@ -41,7 +47,12 @@ async function preCreate({ Upload, HTTPRequest }: HookRequest['Event']) {
   // The quota check needs the final size up front.
   if (Upload.SizeIsDeferred) return reject(411, 'Upload size is required');
 
-  const limit = maxUserUploadSize();
+  // tusd's -max-size is only a ceiling; group overrides may set a lower one.
+  const { perFile, total: limit } = await getUploadLimits(session.userId);
+  if (Upload.Size > perFile) {
+    return reject(413, `Files can be at most ${formatBytes(perFile)}`);
+  }
+
   const video = await prisma.$transaction(async (tx) => {
     // Lock the user's row so concurrent uploads can't both pass the check.
     await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${session.userId} FOR UPDATE`;

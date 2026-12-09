@@ -71,21 +71,22 @@ cp .env.default .env
 
 The defaults work as-is for running locally. The variables Compose uses are:
 
-| Variable            | Default                 | Purpose                                                                                                   |
-| ------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------- |
-| `SESSION_SECRET`    | `changemechangeme`      | **Required**, at least 16 characters. Signs session cookies. Generate one with `openssl rand -base64 32`. |
-| `POSTGRES_PASSWORD` | `framenote`             | Postgres password. Only takes effect when the `pg-data` volume is first created.                          |
-| `PUBLIC_URL`        | `http://localhost:8080` | Public URL of the app. Session cookies are marked `Secure` when this starts with `https://`.              |
-| `WEB_PORT`          | `8080`                  | Host port the gateway listens on.                                                                         |
-| `SIGNUP_ENABLED`    | `true`                  | Set to `false` to disable `/signup` and create accounts from the CLI instead (see below).                 |
-| `MAX_UPLOAD_SIZE`   | `209715200` (200 MB)    | **Required**. Largest video accepted, in bytes. Enforced by tusd and checked on the upload page.          |
-| `MAX_USER_UPLOAD_SIZE` | `2147483648` (2 GB) | Total size of videos one user can have stored at once, in bytes. Checked when an upload starts.          |
-| `SMTP_HOST`         | _(empty)_               | SMTP server for password reset emails, which the worker sends. Leave empty if you don't need password resets. |
-| `SMTP_PORT`         | `587`                   | SMTP port.                                                                                                |
-| `SMTP_USERNAME`     | _(empty)_               | SMTP login. Leave empty for servers that don't require authentication.                                    |
-| `SMTP_PASSWORD`     | _(empty)_               | SMTP password.                                                                                            |
-| `SMTP_TLS`          | `false`                 | `true` connects with TLS from the start (usually port 465). `false` upgrades with STARTTLS when the server supports it (usually 587). |
-| `SMTP_FROM`         | `SMTP_USERNAME`         | Sender address for emails, e.g. `Framenote <noreply@example.com>`.                                        |
+| Variable               | Default                 | Purpose                                                                                                                                  |
+| ---------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_SECRET`       | `changemechangeme`      | **Required**, at least 16 characters. Signs session cookies. Generate one with `openssl rand -base64 32`.                                |
+| `POSTGRES_PASSWORD`    | `framenote`             | Postgres password. Only takes effect when the `pg-data` volume is first created.                                                         |
+| `PUBLIC_URL`           | `http://localhost:8080` | Public URL of the app. Session cookies are marked `Secure` when this starts with `https://`.                                             |
+| `WEB_PORT`             | `8080`                  | Host port the gateway listens on.                                                                                                        |
+| `SIGNUP_ENABLED`       | `true`                  | Set to `false` to disable `/signup` and create accounts from the CLI instead (see below).                                                |
+| `MAX_UPLOAD_SIZE`      | `209715200` (200 MB)    | **Required**. Default largest video accepted, in bytes. User groups can override it.                                                     |
+| `UPLOAD_SIZE_CAP`      | `MAX_UPLOAD_SIZE`       | Largest video tusd accepts at all, in bytes, and the most a group's per-file limit can be raised to. Must be at least `MAX_UPLOAD_SIZE`. |
+| `MAX_USER_UPLOAD_SIZE` | `2147483648` (2 GB)     | Default total size of videos one user can have stored at once, in bytes. User groups can override it. Checked when an upload starts.     |
+| `SMTP_HOST`            | _(empty)_               | SMTP server for password reset emails, which the worker sends. Leave empty if you don't need password resets.                            |
+| `SMTP_PORT`            | `587`                   | SMTP port.                                                                                                                               |
+| `SMTP_USERNAME`        | _(empty)_               | SMTP login. Leave empty for servers that don't require authentication.                                                                   |
+| `SMTP_PASSWORD`        | _(empty)_               | SMTP password.                                                                                                                           |
+| `SMTP_TLS`             | `false`                 | `true` connects with TLS from the start (usually port 465). `false` upgrades with STARTTLS when the server supports it (usually 587).    |
+| `SMTP_FROM`            | `SMTP_USERNAME`         | Sender address for emails, e.g. `Framenote <noreply@example.com>`.                                                                       |
 
 Password reset links point at `PUBLIC_URL` and expire after an hour. Under `yarn dev`, set `PUBLIC_URL=http://localhost:3000` so the links reach `next dev`.
 

@@ -1,5 +1,5 @@
-// Largest upload tusd accepts, in bytes. Server-only: read per request.
-// Set in .env (see .env.default); compose passes the same value to tusd.
+// Default largest upload, in bytes; UserGroup.maxUploadSize overrides it.
+// Server-only: read per request. Set in .env (see .env.default).
 export function maxUploadSize() {
   const value = Number(process.env.MAX_UPLOAD_SIZE);
   if (!Number.isSafeInteger(value) || value <= 0) {
@@ -8,8 +8,25 @@ export function maxUploadSize() {
   return value;
 }
 
-// Total bytes of uploads one user may store at once. Server-only: read per
-// request. Defaults to 2 GB, matching docker-compose.yml.
+// Largest upload tusd accepts at all (its -max-size), so the most a group's
+// per-file limit can be raised to. Server-only: read per request. Defaults to
+// MAX_UPLOAD_SIZE, matching docker-compose.yml.
+export function uploadSizeCap() {
+  const fallback = maxUploadSize();
+  const raw = process.env.UPLOAD_SIZE_CAP;
+  if (!raw) return fallback;
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < fallback) {
+    throw new Error(
+      'UPLOAD_SIZE_CAP must be a byte count no smaller than MAX_UPLOAD_SIZE'
+    );
+  }
+  return value;
+}
+
+// Default total bytes of uploads one user may store at once;
+// UserGroup.maxTotalUploadSize overrides it. Server-only: read per request.
+// Defaults to 2 GB, matching docker-compose.yml.
 export function maxUserUploadSize() {
   const raw = process.env.MAX_USER_UPLOAD_SIZE;
   if (!raw) return 2 * 1024 ** 3;

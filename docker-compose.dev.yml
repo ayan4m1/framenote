@@ -16,7 +16,8 @@ services:
       - -base-path=/files/
       - -behind-proxy
       - -disable-cors
-      - -max-size=${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env} # bytes
+      # Hard cap for any upload; groups may raise their per-file limit up to it.
+      - -max-size=${UPLOAD_SIZE_CAP:-${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env}} # bytes
       - -hooks-http=http://host.docker.internal:3000/api/hooks/tusd
       - -hooks-enabled-events=pre-create,post-finish
 

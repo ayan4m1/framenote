@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { VideoCard } from '@/components/VideoCard';
 import { requireUser } from '@/lib/auth';
+import { getUploadLimits } from '@/lib/dal/upload-limits';
 import { getStorageUsed, listVideos } from '@/lib/dal/videos';
-import { formatBytes, maxUserUploadSize } from '@/lib/uploads';
+import { formatBytes } from '@/lib/uploads';
 import styles from './app.module.css';
 import library from './library.module.css';
 
@@ -25,8 +26,10 @@ export default function LibraryPage() {
 
 async function StorageUsage() {
   const user = await requireUser();
-  const used = await getStorageUsed(user.id);
-  const limit = maxUserUploadSize();
+  const [used, { total: limit }] = await Promise.all([
+    getStorageUsed(user.id),
+    getUploadLimits(user.id)
+  ]);
   const ratio = Math.min(used / limit, 1);
 
   return (

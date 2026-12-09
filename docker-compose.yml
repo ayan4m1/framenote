@@ -34,6 +34,7 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
       SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
       MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env}
+      UPLOAD_SIZE_CAP: ${UPLOAD_SIZE_CAP:-} # bytes; empty = MAX_UPLOAD_SIZE
       MAX_USER_UPLOAD_SIZE: ${MAX_USER_UPLOAD_SIZE:-2147483648} # bytes; 2 GB
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
     depends_on:
@@ -86,7 +87,8 @@ services:
       - -base-path=/files/
       - -behind-proxy
       - -disable-cors
-      - -max-size=${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env} # bytes
+      # Hard cap for any upload; groups may raise their per-file limit up to it.
+      - -max-size=${UPLOAD_SIZE_CAP:-${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env}} # bytes
       - -hooks-http=http://web:3000/api/hooks/tusd
       - -hooks-enabled-events=pre-create,post-finish
     volumes:

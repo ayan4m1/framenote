@@ -113,3 +113,23 @@ export const videoTitle = z
 
 export const shareLinkExpiry = z.enum(['never', '1d', '7d', '30d']);
 export type ShareLinkExpiry = z.infer<typeof shareLinkExpiry>;
+
+// Group upload limits are entered in MB (up to 1 PB, so the byte count stays a
+// safe integer); null inherits the application default.
+const groupLimitMb = z
+  .number()
+  .positive('Limits must be greater than zero.')
+  .max(1024 ** 3, 'Limits must be 1 PB or less.')
+  .nullable();
+
+export const userGroupInput = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Name can’t be empty.')
+    .max(100, 'Name must be 100 characters or fewer.'),
+  maxUploadSizeMb: groupLimitMb,
+  maxTotalUploadSizeMb: groupLimitMb
+});
+
+export type UserGroupInput = z.input<typeof userGroupInput>;

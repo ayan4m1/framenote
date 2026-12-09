@@ -1,0 +1,54 @@
+'use client';
+
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faChevronDown,
+  faUsers,
+  faUserShield
+} from '@fortawesome/free-solid-svg-icons';
+import Link from 'next/link';
+import { useEffect, useId, useRef, useState } from 'react';
+import styles from './AdminMenu.module.css';
+
+// Dropdown of admin pages. Closes on picking an item, outside click, or Escape.
+export function AdminMenu() {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className={styles.root}>
+      <button
+        type="button"
+        className={styles.toggle}
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <FontAwesomeIcon icon={faUserShield} /> Admin
+        <FontAwesomeIcon icon={faChevronDown} className={styles.chevron} />
+      </button>
+      <div id={menuId} className={styles.menu} hidden={!open}>
+        <Link href="/admin/groups" onClick={() => setOpen(false)}>
+          <FontAwesomeIcon icon={faUsers} /> Groups
+        </Link>
+      </div>
+    </div>
+  );
+}

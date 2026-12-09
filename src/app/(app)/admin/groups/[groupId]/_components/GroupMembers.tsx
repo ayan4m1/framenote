@@ -1,0 +1,82 @@
+'use client';
+
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faUserMinus, faUserPlus } from '@fortawesome/free-solid-svg-icons';
+import { useState, useTransition, type FormEvent } from 'react';
+import type { ActionResult } from '@/lib/action-result';
+import type { GroupMember } from '@/lib/dal/groups';
+import styles from '../../admin.module.css';
+
+export function GroupMembers({
+  members,
+  add,
+  remove
+}: {
+  members: GroupMember[];
+  add: (email: string) => Promise<ActionResult>;
+  remove: (userId: number) => Promise<ActionResult>;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  const run = (write: () => Promise<ActionResult>, onSuccess?: () => void) =>
+    startTransition(async () => {
+      const result = await write();
+      setError(result.ok ? null : result.error);
+      if (result.ok) onSuccess?.();
+    });
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const email = String(new FormData(form).get('email') ?? '');
+    run(
+      () => add(email),
+      () => form.reset()
+    );
+  }
+
+  return (
+    <>
+      <form onSubmit={submit} className={styles.inline}>
+        <input
+          name="email"
+          type="email"
+          placeholder="user@example.com"
+          aria-label="Member email"
+          required
+        />
+        <button type="submit" disabled={pending}>
+          <FontAwesomeIcon icon={faUserPlus} /> Add member
+        </button>
+      </form>
+      {error && (
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+      )}
+      {members.length === 0 ? (
+        <p className={styles.hint}>No members yet.</p>
+      ) : (
+        <ul className={styles.members}>
+          {members.map((member) => (
+            <li key={member.id}>
+              <span>
+                {member.name && <strong>{member.name}</strong>}{' '}
+                <span className={styles.hint}>{member.email}</span>
+              </span>
+              <button
+                type="button"
+                className="danger"
+                disabled={pending}
+                onClick={() => run(() => remove(member.id))}
+              >
+                <FontAwesomeIcon icon={faUserMinus} /> Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
