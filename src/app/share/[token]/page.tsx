@@ -17,6 +17,9 @@ export const metadata: Metadata = {
 export default function SharePage({ params }: PageProps<'/share/[token]'>) {
   return (
     <main className={styles.main}>
+      <p className={styles.notice}>
+        You are viewing a read-only version of this video at its share URL.
+      </p>
       <Suspense fallback={<div className={styles.skeleton} />}>
         <SharedVideo params={params} />
       </Suspense>
