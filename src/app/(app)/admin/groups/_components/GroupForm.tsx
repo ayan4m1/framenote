@@ -8,7 +8,7 @@ import { formatBytes } from '@/lib/uploads';
 import type { UserGroupInput } from '@/lib/validation';
 import styles from '../admin.module.css';
 
-const MB = 1024 ** 2;
+const MB = 1000 ** 2;
 
 // Blank fields mean "use the application default".
 const toMb = (bytes: number | null) =>

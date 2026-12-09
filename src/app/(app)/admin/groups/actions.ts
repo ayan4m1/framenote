@@ -51,7 +51,7 @@ async function write(run: () => Promise<unknown>): Promise<ActionResult> {
   return { ok: true };
 }
 
-const MB = 1024 ** 2;
+const MB = 1000 ** 2;
 const toBytes = (mb: number | null) =>
   mb === null ? null : BigInt(Math.max(1, Math.round(mb * MB)));
 

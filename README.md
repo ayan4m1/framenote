@@ -78,9 +78,9 @@ The defaults work as-is for running locally. The variables Compose uses are:
 | `PUBLIC_URL`           | `http://localhost:8080` | Public URL of the app. Session cookies are marked `Secure` when this starts with `https://`.                                             |
 | `WEB_PORT`             | `8080`                  | Host port the gateway listens on.                                                                                                        |
 | `SIGNUP_ENABLED`       | `true`                  | Set to `false` to disable `/signup` and create accounts from the CLI instead (see below).                                                |
-| `MAX_UPLOAD_SIZE`      | `209715200` (200 MB)    | **Required**. Default largest video accepted, in bytes. User groups can override it.                                                     |
+| `MAX_UPLOAD_SIZE`      | `200000000` (200 MB)    | **Required**. Default largest video accepted, in bytes. User groups can override it.                                                     |
 | `UPLOAD_SIZE_CAP`      | `MAX_UPLOAD_SIZE`       | Largest video tusd accepts at all, in bytes, and the most a group's per-file limit can be raised to. Must be at least `MAX_UPLOAD_SIZE`. |
-| `MAX_USER_UPLOAD_SIZE` | `2147483648` (2 GB)     | Default total size of videos one user can have stored at once, in bytes. User groups can override it. Checked when an upload starts.     |
+| `MAX_USER_UPLOAD_SIZE` | `2000000000` (2 GB)     | Default total size of videos one user can have stored at once, in bytes. User groups can override it. Checked when an upload starts.     |
 | `SMTP_HOST`            | _(empty)_               | SMTP server for password reset emails, which the worker sends. Leave empty if you don't need password resets.                            |
 | `SMTP_PORT`            | `587`                   | SMTP port.                                                                                                                               |
 | `SMTP_USERNAME`        | _(empty)_               | SMTP login. Leave empty for servers that don't require authentication.                                                                   |

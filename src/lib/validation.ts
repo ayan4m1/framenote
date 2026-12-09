@@ -119,7 +119,7 @@ export type ShareLinkExpiry = z.infer<typeof shareLinkExpiry>;
 const groupLimitMb = z
   .number()
   .positive('Limits must be greater than zero.')
-  .max(1024 ** 3, 'Limits must be 1 PB or less.')
+  .max(1000 ** 3, 'Limits must be 1 PB or less.')
   .nullable();
 
 export const userGroupInput = z.object({
