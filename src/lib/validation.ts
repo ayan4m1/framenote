@@ -105,6 +105,8 @@ export const newUserInput = z.object({
 
 export type NewUserInput = z.input<typeof newUserInput>;
 
+export const userRoleInput = z.enum(['USER', 'ADMIN'], 'Choose a valid role.');
+
 export const videoTitle = z
   .string()
   .trim()

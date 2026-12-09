@@ -5,7 +5,7 @@ import { faUserMinus, faUserPlus } from '@fortawesome/free-solid-svg-icons';
 import { useState, useTransition, type FormEvent } from 'react';
 import type { ActionResult } from '@/lib/action-result';
 import type { GroupMember } from '@/lib/dal/groups';
-import styles from '../../admin.module.css';
+import styles from '../../../admin.module.css';
 
 export function GroupMembers({
   members,

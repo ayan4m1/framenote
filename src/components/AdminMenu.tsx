@@ -3,6 +3,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faChevronDown,
+  faUser,
   faUsers,
   faUserShield
 } from '@fortawesome/free-solid-svg-icons';
@@ -47,6 +48,9 @@ export function AdminMenu() {
       <div id={menuId} className={styles.menu} hidden={!open}>
         <Link href="/admin/groups" onClick={() => setOpen(false)}>
           <FontAwesomeIcon icon={faUsers} /> Groups
+        </Link>
+        <Link href="/admin/users" onClick={() => setOpen(false)}>
+          <FontAwesomeIcon icon={faUser} /> Users
         </Link>
       </div>
     </div>

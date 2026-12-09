@@ -14,7 +14,7 @@ import {
 import { GroupForm } from '../_components/GroupForm';
 import { DeleteGroupButton } from './_components/DeleteGroupButton';
 import { GroupMembers } from './_components/GroupMembers';
-import styles from '../admin.module.css';
+import styles from '../../admin.module.css';
 
 export const metadata: Metadata = { title: 'Group · Framenote' };
 

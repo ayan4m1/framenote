@@ -12,7 +12,7 @@ import {
 import { createGroup } from './actions';
 import { GroupForm } from './_components/GroupForm';
 import appStyles from '../../app.module.css';
-import styles from './admin.module.css';
+import styles from '../admin.module.css';
 
 export const metadata: Metadata = { title: 'Groups · Framenote' };
 

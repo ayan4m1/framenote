@@ -118,6 +118,59 @@
   color: var(--accent);
 }
 
+.table td {
+  vertical-align: middle;
+}
+
+.table select {
+  padding: 4px 8px;
+}
+
+.rowActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rowActions button {
+  padding: 4px 10px;
+}
+
+.table .detailRow td {
+  white-space: normal;
+}
+
+.detailRow form + p {
+  margin-top: 8px;
+}
+
+.dialog {
+  width: min(400px, calc(100vw - 32px));
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: inherit;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.dialog h2 {
+  font-size: 1.125rem;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .members {
   list-style: none;
   display: flex;
@@ -145,4 +198,18 @@
 .error {
   font-size: 0.875rem;
   color: var(--danger);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 320px;
+  color: var(--muted);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  color: var(--foreground);
 }
