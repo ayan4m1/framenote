@@ -40,49 +40,47 @@ async function Groups() {
     <>
       <h1 className={appStyles.heading}>Groups</h1>
 
-      <div className={styles.workspace}>
-        <section className={styles.section}>
-          {groups.length === 0 ? (
-            <p className={styles.hint}>
-              No groups yet. Every user has the default limits:{' '}
-              {formatBytes(defaults.perFile)} per file and{' '}
-              {formatBytes(defaults.total)} in total.
-            </p>
-          ) : (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Per-file limit</th>
-                    <th>Total limit</th>
-                    <th>Members</th>
+      <section className={styles.section}>
+        {groups.length === 0 ? (
+          <p className={styles.hint}>
+            No groups yet. Every user has the default limits:{' '}
+            {formatBytes(defaults.perFile)} per file and{' '}
+            {formatBytes(defaults.total)} in total.
+          </p>
+        ) : (
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Per-file limit</th>
+                  <th>Total limit</th>
+                  <th>Members</th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((group) => (
+                  <tr key={group.id}>
+                    <td>
+                      <Link href={`/admin/groups/${group.id}`}>
+                        {group.name}
+                      </Link>
+                    </td>
+                    <td>{formatLimit(group.maxUploadSize)}</td>
+                    <td>{formatLimit(group.maxTotalUploadSize)}</td>
+                    <td>{group.memberCount}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {groups.map((group) => (
-                    <tr key={group.id}>
-                      <td>
-                        <Link href={`/admin/groups/${group.id}`}>
-                          {group.name}
-                        </Link>
-                      </td>
-                      <td>{formatLimit(group.maxUploadSize)}</td>
-                      <td>{formatLimit(group.maxTotalUploadSize)}</td>
-                      <td>{group.memberCount}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
-        <aside className={styles.sidebar}>
-          <h2>New group</h2>
-          <GroupForm defaults={defaults} save={createGroup} />
-        </aside>
-      </div>
+      <section className={styles.section}>
+        <h2>New group</h2>
+        <GroupForm defaults={defaults} save={createGroup} />
+      </section>
     </>
   );
 }

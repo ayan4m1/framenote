@@ -30,27 +30,7 @@
   border-top: 1px solid var(--border);
 }
 
-.workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 24px;
-  align-items: start;
-}
-
-@media (max-width: 900px) {
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.section h2,
-.sidebar h2 {
+.section h2 {
   font-size: 1rem;
 }
 

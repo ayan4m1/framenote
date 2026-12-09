@@ -31,22 +31,20 @@ async function Users() {
     <>
       <h1 className={appStyles.heading}>Users</h1>
 
-      <div className={styles.workspace}>
-        <section className={styles.section}>
-          <UsersTable
-            users={users}
-            selfId={admin.id}
-            setPassword={setUserPassword}
-            setRole={setUserRole}
-            remove={deleteUser}
-          />
-        </section>
+      <section className={styles.section}>
+        <UsersTable
+          users={users}
+          selfId={admin.id}
+          setPassword={setUserPassword}
+          setRole={setUserRole}
+          remove={deleteUser}
+        />
+      </section>
 
-        <aside className={styles.sidebar}>
-          <h2>New user</h2>
-          <NewUserForm create={createUser} />
-        </aside>
-      </div>
+      <section className={styles.section}>
+        <h2>New user</h2>
+        <NewUserForm create={createUser} />
+      </section>
     </>
   );
 }

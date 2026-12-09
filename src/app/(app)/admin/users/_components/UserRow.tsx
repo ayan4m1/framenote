@@ -34,10 +34,7 @@ export function UserRow({
   const [notice, setNotice] = useState<string | null>(null);
   const [editingPassword, setEditingPassword] = useState(false);
 
-  const run = (
-    write: () => Promise<ActionResult>,
-    onSuccess?: () => void
-  ) => {
+  const run = (write: () => Promise<ActionResult>, onSuccess?: () => void) => {
     setNotice(null);
     startTransition(async () => {
       const result = await write();

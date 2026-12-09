@@ -42,41 +42,43 @@ export function NewUserForm({
 
   return (
     <form onSubmit={submit} className={styles.form}>
-      <label className={styles.field}>
-        <span>Email</span>
-        <input name="email" type="email" autoComplete="off" required />
-      </label>
-      <label className={styles.field}>
-        <span>Name (optional)</span>
-        <input name="name" autoComplete="off" maxLength={100} />
-      </label>
-      <label className={styles.field}>
-        <span>Password</span>
-        <input
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-          required
-        />
-      </label>
-      <label className={styles.field}>
-        <span>Confirm password</span>
-        <input
-          name="confirm"
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-          required
-        />
-      </label>
-      <label className={styles.field}>
-        <span>Role</span>
-        <select name="role" defaultValue="USER">
-          <option value="USER">User</option>
-          <option value="ADMIN">Admin</option>
-        </select>
-      </label>
+      <div className={styles.fields}>
+        <label className={styles.field}>
+          <span>Email</span>
+          <input name="email" type="email" autoComplete="off" required />
+        </label>
+        <label className={styles.field}>
+          <span>Name (optional)</span>
+          <input name="name" autoComplete="off" maxLength={100} />
+        </label>
+        <label className={styles.field}>
+          <span>Password</span>
+          <input
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            required
+          />
+        </label>
+        <label className={styles.field}>
+          <span>Confirm password</span>
+          <input
+            name="confirm"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            required
+          />
+        </label>
+        <label className={styles.field}>
+          <span>Role</span>
+          <select name="role" defaultValue="USER">
+            <option value="USER">User</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+        </label>
+      </div>
       {error && (
         <p role="alert" className={styles.error}>
           {error}
