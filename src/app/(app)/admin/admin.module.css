@@ -144,24 +144,6 @@
   margin-top: 8px;
 }
 
-.dialog {
-  width: min(400px, calc(100vw - 32px));
-  margin: auto;
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--background);
-  color: inherit;
-}
-
-.dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
-}
-
-.dialog h2 {
-  font-size: 1.125rem;
-}
-
 .visuallyHidden {
   position: absolute;
   width: 1px;

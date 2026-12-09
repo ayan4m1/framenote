@@ -8,7 +8,7 @@ import {
   setUserPassword,
   setUserRole
 } from './actions';
-import { NewUserButton } from './_components/NewUserButton';
+import { NewUserForm } from './_components/NewUserForm';
 import { UsersTable } from './_components/UsersTable';
 import appStyles from '../../app.module.css';
 import styles from '../admin.module.css';
@@ -29,20 +29,24 @@ async function Users() {
 
   return (
     <>
-      <div className={styles.header}>
-        <h1 className={appStyles.heading}>Users</h1>
-        <NewUserButton create={createUser} />
-      </div>
+      <h1 className={appStyles.heading}>Users</h1>
 
-      <section className={styles.section}>
-        <UsersTable
-          users={users}
-          selfId={admin.id}
-          setPassword={setUserPassword}
-          setRole={setUserRole}
-          remove={deleteUser}
-        />
-      </section>
+      <div className={styles.workspace}>
+        <section className={styles.section}>
+          <UsersTable
+            users={users}
+            selfId={admin.id}
+            setPassword={setUserPassword}
+            setRole={setUserRole}
+            remove={deleteUser}
+          />
+        </section>
+
+        <aside className={styles.sidebar}>
+          <h2>New user</h2>
+          <NewUserForm create={createUser} />
+        </aside>
+      </div>
     </>
   );
 }
