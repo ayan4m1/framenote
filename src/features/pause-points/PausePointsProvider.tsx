@@ -15,11 +15,13 @@ import type { PausePoint } from './types';
 // a read-only viewer (share links).
 export type PausePointActions = {
   create(atMs: number): Promise<ActionResult>;
+  move(id: number, atMs: number): Promise<ActionResult>;
   remove(id: number): Promise<ActionResult>;
 };
 
 type Change =
   | { type: 'add'; pausePoint: PausePoint }
+  | { type: 'move'; id: number; atMs: number }
   | { type: 'remove'; id: number };
 
 function applyChange(pausePoints: PausePoint[], change: Change) {
@@ -31,6 +33,18 @@ function applyChange(pausePoints: PausePoint[], change: Change) {
       return [...pausePoints, change.pausePoint].sort(
         (a, b) => a.atMs - b.atMs
       );
+    case 'move':
+      // Moving onto another pause point merges the two (see movePausePoint).
+      if (
+        pausePoints.some((p) => p.id !== change.id && p.atMs === change.atMs)
+      ) {
+        return pausePoints.filter((p) => p.id !== change.id);
+      }
+      return pausePoints
+        .map((p) =>
+          p.id === change.id ? { ...p, atMs: change.atMs, pending: true } : p
+        )
+        .sort((a, b) => a.atMs - b.atMs);
     case 'remove':
       return pausePoints.filter((p) => p.id !== change.id);
   }
@@ -41,6 +55,7 @@ type PausePointsContextValue = {
   readOnly: boolean;
   error: string | null;
   add(atMs: number): void;
+  move(id: number, atMs: number): void;
   remove(id: number): void;
 };
 
@@ -80,6 +95,10 @@ export function PausePointsProvider({
         { type: 'add', pausePoint: { id: -Date.now(), atMs, pending: true } },
         () => actions.create(atMs)
       );
+    },
+    move: (id, atMs) => {
+      if (!actions) return;
+      run({ type: 'move', id, atMs }, () => actions.move(id, atMs));
     },
     remove: (id) => {
       if (!actions) return;

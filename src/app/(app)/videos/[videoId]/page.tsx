@@ -13,6 +13,7 @@ import {
   createTimeRescale,
   deleteAnnotation,
   deletePausePoint,
+  movePausePoint,
   deleteTimeRescale,
   deleteVideo,
   renameVideo,
@@ -88,6 +89,7 @@ async function VideoDetail({
         pausePoints={pausePoints}
         pausePointActions={{
           create: createPausePoint.bind(null, video.id),
+          move: movePausePoint.bind(null, video.id),
           remove: deletePausePoint.bind(null, video.id)
         }}
         timeRescales={timeRescales}

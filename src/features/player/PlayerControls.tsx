@@ -35,6 +35,7 @@ export function PlayerControls({
   onMarkerResize,
   pausePoints,
   onPausePointClick,
+  onPausePointMove,
   timeRescales,
   shortcuts = [],
   helpOpen = false,
@@ -50,6 +51,7 @@ export function PlayerControls({
   ) => void;
   pausePoints?: ScrubberPausePoint[];
   onPausePointClick?: (id: number) => void;
+  onPausePointMove?: (id: number, atMs: number) => void;
   timeRescales?: ScrubberRange[];
   shortcuts?: ShortcutHelp[];
   helpOpen?: boolean;
@@ -96,6 +98,7 @@ export function PlayerControls({
           onMarkerResize={onMarkerResize}
           pausePoints={pausePoints}
           onPausePointClick={onPausePointClick}
+          onPausePointMove={onPausePointMove}
           timeRescales={timeRescales}
         />
       </div>

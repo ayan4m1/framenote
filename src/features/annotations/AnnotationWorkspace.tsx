@@ -237,7 +237,7 @@ function AnnotatedControls({
   const { seek, pause } = usePlayer();
   const { annotations, readOnly, selectedId, select, colorOf, update } =
     useAnnotations();
-  const { pausePoints } = usePausePoints();
+  const pausePoints = usePausePoints();
   const { timeRescales } = useTimeRescales();
 
   return (
@@ -264,13 +264,14 @@ function AnnotatedControls({
       }}
       // Instant annotations become explicit ranges, matching what was drawn.
       onMarkerResize={readOnly ? undefined : update}
-      pausePoints={pausePoints}
+      pausePoints={pausePoints.pausePoints}
       onPausePointClick={(id) => {
-        const pausePoint = pausePoints.find((p) => p.id === id);
+        const pausePoint = pausePoints.pausePoints.find((p) => p.id === id);
         if (!pausePoint) return;
         pause();
         seek(pausePoint.atMs);
       }}
+      onPausePointMove={pausePoints.readOnly ? undefined : pausePoints.move}
       timeRescales={timeRescales}
       shortcuts={SHORTCUTS.filter((s) => !s.owner || !readOnly)}
       helpOpen={helpOpen}

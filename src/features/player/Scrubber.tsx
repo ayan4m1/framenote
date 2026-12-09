@@ -30,6 +30,7 @@ export function Scrubber({
   onMarkerResize,
   pausePoints = [],
   onPausePointClick,
+  onPausePointMove,
   timeRescales = []
 }: {
   videoId: string;
@@ -43,6 +44,8 @@ export function Scrubber({
   ) => void;
   pausePoints?: ScrubberPausePoint[];
   onPausePointClick?: (id: number) => void;
+  /** Enables dragging pause points; called once, when the drag ends. */
+  onPausePointMove?: (id: number, atMs: number) => void;
   timeRescales?: ScrubberRange[];
 }) {
   const { currentMs, durationMs, seek, pause, loop, fps } = usePlayer();
@@ -56,6 +59,16 @@ export function Scrubber({
     startMs: number;
     endMs: number;
   } | null>(null);
+
+  // The pause point being dragged. It only counts as a drag (rather than a
+  // click) once the pointer has moved a few pixels.
+  const [move, setMove] = useState<{
+    id: number;
+    atMs: number;
+    fromX: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressClick = useRef(false);
 
   const fractionAt = (event: PointerEvent) => {
     const rect = track.current!.getBoundingClientRect();
@@ -179,17 +192,60 @@ export function Scrubber({
         />
       ))}
 
-      {pausePoints.map((pausePoint) => (
-        <button
-          key={pausePoint.id}
-          type="button"
-          className={styles.pausePoint}
-          style={{ left: percent(pausePoint.atMs) }}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => onPausePointClick?.(pausePoint.id)}
-          aria-label={`Pause point at ${formatMs(pausePoint.atMs)}`}
-        />
-      ))}
+      {pausePoints.map((pausePoint) => {
+        const atMs =
+          move?.id === pausePoint.id && move.moved
+            ? move.atMs
+            : pausePoint.atMs;
+
+        return (
+          <button
+            key={pausePoint.id}
+            type="button"
+            className={styles.pausePoint}
+            data-draggable={onPausePointMove ? true : undefined}
+            style={{ left: percent(atMs) }}
+            onPointerDown={(event) => {
+              event.stopPropagation();
+              suppressClick.current = false;
+              if (!onPausePointMove) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              setMove({
+                id: pausePoint.id,
+                atMs,
+                fromX: event.clientX,
+                moved: false
+              });
+            }}
+            onPointerMove={(event) => {
+              if (move?.id !== pausePoint.id) return;
+              if (!move.moved) {
+                if (Math.abs(event.clientX - move.fromX) < 4) return;
+                pause();
+              }
+              const next = Math.round(fractionAt(event) * durationMs);
+              setMove({ ...move, atMs: next, moved: true });
+              seek(next);
+            }}
+            onPointerUp={() => {
+              if (move?.id !== pausePoint.id) return;
+              setMove(null);
+              if (!move.moved) return;
+              // The click that follows this pointerup ends the drag, so it
+              // shouldn't also seek to the pause point.
+              suppressClick.current = true;
+              if (move.atMs !== pausePoint.atMs) {
+                onPausePointMove?.(pausePoint.id, move.atMs);
+              }
+            }}
+            onPointerCancel={() => setMove(null)}
+            onClick={() => {
+              if (!suppressClick.current) onPausePointClick?.(pausePoint.id);
+            }}
+            aria-label={`Pause point at ${formatMs(atMs)}`}
+          />
+        );
+      })}
 
       {hover !== null && durationMs > 0 && (
         <SpritePreview

@@ -119,6 +119,42 @@ export async function createPausePoint(
   return { ok: true };
 }
 
+export async function movePausePoint(
+  videoId: string,
+  id: number,
+  atMs: unknown
+): Promise<ActionResult> {
+  if (!(await authorize(videoId))) return notFound;
+  const parsed = pausePointMs.safeParse(atMs);
+  if (!parsed.success) return invalid(parsed.error);
+
+  const video = await prisma.video.findUnique({
+    where: { id: videoId },
+    select: { durationMs: true }
+  });
+  if (video?.durationMs != null && parsed.data > video.durationMs) {
+    return { ok: false, error: 'Pause point is past the end of the video.' };
+  }
+
+  // Dropped onto another pause point: the two merge into that one.
+  const count = await prisma.$transaction(async (tx) => {
+    const where = { id, videoId };
+    const existing = await tx.videoPausePoint.findFirst({
+      where: { videoId, atMs: parsed.data, id: { not: id } },
+      select: { id: true }
+    });
+    const result = existing
+      ? await tx.videoPausePoint.deleteMany({ where })
+      : await tx.videoPausePoint.updateMany({
+          where,
+          data: { atMs: parsed.data }
+        });
+    return result.count;
+  });
+  refresh();
+  return count ? { ok: true } : { ok: false, error: 'Pause point not found.' };
+}
+
 export async function deletePausePoint(
   videoId: string,
   id: number
