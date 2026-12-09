@@ -100,6 +100,7 @@ function UploadRow({
               </button>
               <button
                 type="button"
+                className={styles.dismiss}
                 onClick={onDismiss}
                 aria-label="Dismiss"
                 title="Dismiss"
