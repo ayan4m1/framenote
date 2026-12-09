@@ -2,9 +2,25 @@ name: framenote
 
 # Shared env for every container that talks to Postgres or the media volumes.
 x-app-env: &app-env
-  DATABASE_URL: postgres://framenote:${POSTGRES_PASSWORD:-framenote}@db:5432/framenote
+  DATABASE_URL: postgres://framenote:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/framenote
   MEDIA_DIR: /srv/media
   UPLOAD_DIR: /srv/uploads
+
+x-web-env: &web-env
+  PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+  SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
+  MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env}
+  UPLOAD_SIZE_CAP: ${UPLOAD_SIZE_CAP:-} # bytes; empty = MAX_UPLOAD_SIZE
+  MAX_USER_UPLOAD_SIZE: ${MAX_USER_UPLOAD_SIZE:-2000000000} # bytes; 2 GB
+  SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+
+x-worker-env: &worker-env
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_TLS: ${SMTP_TLS:-false}
+  SMTP_FROM: ${SMTP_FROM:-}
 
 services:
   # Aggregate services at single origin to handle CORS issues
@@ -30,13 +46,7 @@ services:
       dockerfile: web.Dockerfile
       target: runner
     environment:
-      <<: *app-env
-      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
-      SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
-      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env}
-      UPLOAD_SIZE_CAP: ${UPLOAD_SIZE_CAP:-} # bytes; empty = MAX_UPLOAD_SIZE
-      MAX_USER_UPLOAD_SIZE: ${MAX_USER_UPLOAD_SIZE:-2000000000} # bytes; 2 GB
-      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+      <<: [*app-env, *web-env]
     depends_on:
       db:
         condition: service_healthy
@@ -57,14 +67,7 @@ services:
     build:
       dockerfile: worker.Dockerfile
     environment:
-      <<: *app-env
-      # Password reset emails.
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_USERNAME: ${SMTP_USERNAME:-}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_TLS: ${SMTP_TLS:-false}
-      SMTP_FROM: ${SMTP_FROM:-}
+      <<: [*app-env, *worker-env]
     volumes:
       - media:/srv/media
       - uploads:/srv/uploads
