@@ -32,6 +32,7 @@ export function PlayerControls({
   aspectRatio,
   markers,
   onMarkerClick,
+  onMarkerResize,
   pausePoints,
   onPausePointClick,
   timeRescales,
@@ -43,6 +44,10 @@ export function PlayerControls({
   aspectRatio: number;
   markers?: ScrubberMarker[];
   onMarkerClick?: (id: number) => void;
+  onMarkerResize?: (
+    id: number,
+    range: { startMs: number; endMs: number }
+  ) => void;
   pausePoints?: ScrubberPausePoint[];
   onPausePointClick?: (id: number) => void;
   timeRescales?: ScrubberRange[];
@@ -88,6 +93,7 @@ export function PlayerControls({
           aspectRatio={aspectRatio}
           markers={markers}
           onMarkerClick={onMarkerClick}
+          onMarkerResize={onMarkerResize}
           pausePoints={pausePoints}
           onPausePointClick={onPausePointClick}
           timeRescales={timeRescales}

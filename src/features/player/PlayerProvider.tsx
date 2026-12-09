@@ -33,6 +33,7 @@ type PlayerContextValue = {
   fullscreenRef: RefObject<HTMLDivElement | null>;
   currentMs: number;
   durationMs: number;
+  fps: number;
   paused: boolean;
   // The pause point playback last stopped at, until it resumes or seeks.
   haltedAtMs: number | null;
@@ -219,6 +220,7 @@ export function PlayerProvider({
       fullscreenRef,
       currentMs,
       durationMs,
+      fps,
       paused,
       haltedAtMs,
       speed,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type PointerEvent } from 'react';
+import { Fragment, useRef, useState, type PointerEvent } from 'react';
 import { mediaUrl, SPRITE } from '@/lib/media';
 import { formatMs } from '@/lib/time';
 import { usePlayer } from './PlayerProvider';
@@ -18,6 +18,8 @@ export type ScrubberPausePoint = { id: number; atMs: number };
 
 export type ScrubberRange = { id: number; startMs: number; endMs: number };
 
+type MarkerEdge = 'start' | 'end';
+
 const THUMB_COUNT = SPRITE.columns * SPRITE.rows;
 
 export function Scrubber({
@@ -25,6 +27,7 @@ export function Scrubber({
   aspectRatio,
   markers = [],
   onMarkerClick,
+  onMarkerResize,
   pausePoints = [],
   onPausePointClick,
   timeRescales = []
@@ -33,18 +36,50 @@ export function Scrubber({
   aspectRatio: number;
   markers?: ScrubberMarker[];
   onMarkerClick?: (id: number) => void;
+  /** Enables dragging a marker's ends; called once, when the drag ends. */
+  onMarkerResize?: (
+    id: number,
+    range: { startMs: number; endMs: number }
+  ) => void;
   pausePoints?: ScrubberPausePoint[];
   onPausePointClick?: (id: number) => void;
   timeRescales?: ScrubberRange[];
 }) {
-  const { currentMs, durationMs, seek, loop } = usePlayer();
+  const { currentMs, durationMs, seek, pause, loop, fps } = usePlayer();
   const track = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const dragging = useRef(false);
+  // The marker whose end is being dragged, drawn with its in-progress range.
+  const [resize, setResize] = useState<{
+    id: number;
+    edge: MarkerEdge;
+    startMs: number;
+    endMs: number;
+  } | null>(null);
 
   const fractionAt = (event: PointerEvent) => {
     const rect = track.current!.getBoundingClientRect();
     return Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+  };
+
+  // Moves the dragged end, keeping at least one frame between the two, and
+  // seeks there so the frame under the edge is on screen.
+  const dragEdge = (event: PointerEvent) => {
+    if (!resize) return;
+    const ms = Math.round(fractionAt(event) * durationMs);
+    const minMs = Math.ceil(1000 / fps);
+    const next =
+      resize.edge === 'start'
+        ? {
+            ...resize,
+            startMs: Math.max(0, Math.min(ms, resize.endMs - minMs))
+          }
+        : {
+            ...resize,
+            endMs: Math.min(durationMs, Math.max(ms, resize.startMs + minMs))
+          };
+    setResize(next);
+    seek(next.edge === 'start' ? next.startMs : next.endMs);
   };
 
   const percent = (ms: number) =>
@@ -80,22 +115,58 @@ export function Scrubber({
       <div className={styles.rail} />
       <div className={styles.played} style={{ width: percent(currentMs) }} />
 
-      {markers.map((marker) => (
-        <button
-          key={marker.id}
-          type="button"
-          className={styles.marker}
-          data-selected={marker.selected || undefined}
-          style={{
-            left: percent(marker.startMs),
-            background: marker.color,
-            width: `max(4px, calc(${percent(marker.endMs)} - ${percent(marker.startMs)}))`
-          }}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => onMarkerClick?.(marker.id)}
-          aria-label={`Annotation at ${formatMs(marker.startMs)}`}
-        />
-      ))}
+      {markers.map((marker) => {
+        const { startMs, endMs } = resize?.id === marker.id ? resize : marker;
+        const handle = (edge: MarkerEdge) => (
+          <span
+            className={styles.markerHandle}
+            style={{ left: percent(edge === 'start' ? startMs : endMs) }}
+            onPointerDown={(event) => {
+              event.stopPropagation();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              pause();
+              setResize({ id: marker.id, edge, startMs, endMs });
+              seek(edge === 'start' ? startMs : endMs);
+            }}
+            onPointerMove={dragEdge}
+            onPointerUp={() => {
+              if (!resize) return;
+              setResize(null);
+              if (
+                resize.startMs !== marker.startMs ||
+                resize.endMs !== marker.endMs
+              ) {
+                onMarkerResize?.(marker.id, {
+                  startMs: resize.startMs,
+                  endMs: resize.endMs
+                });
+              }
+            }}
+            onPointerCancel={() => setResize(null)}
+            aria-hidden
+          />
+        );
+
+        return (
+          <Fragment key={marker.id}>
+            <button
+              type="button"
+              className={styles.marker}
+              data-selected={marker.selected || undefined}
+              style={{
+                left: percent(startMs),
+                background: marker.color,
+                width: `max(4px, calc(${percent(endMs)} - ${percent(startMs)}))`
+              }}
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={() => onMarkerClick?.(marker.id)}
+              aria-label={`Annotation at ${formatMs(startMs)}`}
+            />
+            {onMarkerResize && handle('start')}
+            {onMarkerResize && handle('end')}
+          </Fragment>
+        );
+      })}
 
       {timeRescales.map((range) => (
         <div

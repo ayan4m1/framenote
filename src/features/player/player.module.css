@@ -166,6 +166,28 @@
   outline: 2px solid var(--foreground);
 }
 
+/* Grab area straddling each end of an editable marker. */
+.markerHandle {
+  position: absolute;
+  top: 2px;
+  height: 12px;
+  width: 8px;
+  margin-left: -4px;
+  cursor: ew-resize;
+}
+
+.markerHandle:hover::after,
+.markerHandle:active::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--foreground);
+}
+
 /* Time rescales: ranges below the rail, mirroring the annotation markers
    above it. Decorative, so clicks fall through to the scrubber. */
 .timeRescale {

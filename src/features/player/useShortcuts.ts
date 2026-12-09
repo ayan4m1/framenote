@@ -4,7 +4,10 @@ import { useEffect, useRef } from 'react';
 
 // Keyed by KeyboardEvent.key. Return false to let the event through
 // (e.g. Escape with nothing to cancel).
-export type ShortcutMap = Record<string, (event: KeyboardEvent) => void | false>;
+export type ShortcutMap = Record<
+  string,
+  (event: KeyboardEvent) => void | false
+>;
 
 function isTyping(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
