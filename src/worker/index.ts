@@ -3,12 +3,14 @@ import {
   ensureQueues,
   QUEUES,
   type DeleteMediaJob,
-  type ProcessVideoJob
+  type ProcessVideoJob,
+  type SendPasswordResetJob
 } from '@/lib/jobs';
 import { prisma } from '@/lib/prisma';
 import { pruneRateLimits } from '@/lib/rate-limit';
 import { deleteMedia } from './jobs/deleteMedia';
 import { processVideo } from './jobs/processVideo';
+import { sendPasswordReset } from './jobs/sendPasswordReset';
 
 const boss = createBoss({ maintenance: true });
 boss.on('error', (error) => console.error('pg-boss error', error));
@@ -22,6 +24,19 @@ await boss.work<ProcessVideoJob>(QUEUES.processVideo, async (jobs) => {
 
 await boss.work<DeleteMediaJob>(QUEUES.deleteMedia, async (jobs) => {
   for (const job of jobs) await deleteMedia(job.data.videoId);
+});
+
+await boss.work<SendPasswordResetJob>(QUEUES.sendPasswordReset, async (jobs) => {
+  for (const job of jobs) {
+    // pg-boss records failures silently, so log both outcomes here.
+    try {
+      const info = await sendPasswordReset(job.data);
+      console.log(`sent password reset email to ${job.data.to} (${info.response})`);
+    } catch (error) {
+      console.error(`password reset email to ${job.data.to} failed`, error);
+      throw error;
+    }
+  }
 });
 
 // Expired rate-limit windows are reset on their next hit anyway; this just

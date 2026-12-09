@@ -1875,6 +1875,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/nodemailer@npm:^8.0.2":
+  version: 8.0.2
+  resolution: "@types/nodemailer@npm:8.0.2"
+  dependencies:
+    "@types/node": "npm:*"
+  checksum: 10c0/1ad3f83ac130cf9af65ce9eb7985b08b27b4723316c2be621522effc31c63d7d2d76880815490499fbe8b1aff3da889d24b54b3db892526d1166b12702404ff0
+  languageName: node
+  linkType: hard
+
 "@types/pg@npm:^8.16.0, @types/pg@npm:^8.23.1":
   version: 8.23.1
   resolution: "@types/pg@npm:8.23.1"
@@ -4345,6 +4354,7 @@ __metadata:
     "@prisma/adapter-pg": "npm:7.10.1"
     "@prisma/client": "npm:7.10.1"
     "@types/node": "npm:20.19.43"
+    "@types/nodemailer": "npm:^8.0.2"
     "@types/pg": "npm:^8.23.1"
     "@types/react": "npm:^19"
     "@types/react-dom": "npm:^19"
@@ -4357,6 +4367,7 @@ __metadata:
     husky: "npm:^9.1.7"
     lint-staged: "npm:^17.6.3"
     next: "npm:16.5.0"
+    nodemailer: "npm:^10.6.5"
     pg: "npm:^8.23.1"
     pg-boss: "npm:^12.41.0"
     prisma: "npm:7.10.1"
@@ -5807,6 +5818,13 @@ __metadata:
   version: 2.0.67
   resolution: "node-releases@npm:2.0.67"
   checksum: 10c0/7cb74ff547d767377e6628fe1695a232f616ed09544117d899483a027ead3c667b82056d16055f7c69aa7a2d46524aee7c00248c5675c4f4856563333f55d787
+  languageName: node
+  linkType: hard
+
+"nodemailer@npm:^10.6.5":
+  version: 10.6.5
+  resolution: "nodemailer@npm:10.6.5"
+  checksum: 10c0/9831a33885b4fad6abb62a5c7468682b57053478987d2a505a3b1409eae071f0d4b97268f78453a2592f109fb8f7d58aa295c0e9124d4dbbc11dd9332fcb115f
   languageName: node
   linkType: hard
 

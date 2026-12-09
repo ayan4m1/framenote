@@ -55,7 +55,15 @@ services:
     image: ghcr.io/ayan4m1/framenote-worker:${TAG:-latest}
     build:
       dockerfile: worker.Dockerfile
-    environment: *app-env
+    environment:
+      <<: *app-env
+      # Password reset emails.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_TLS: ${SMTP_TLS:-false}
+      SMTP_FROM: ${SMTP_FROM:-}
     volumes:
       - media:/srv/media
       - uploads:/srv/uploads

@@ -80,6 +80,14 @@ The defaults work as-is for running locally. The variables Compose uses are:
 | `SIGNUP_ENABLED`    | `true`                  | Set to `false` to disable `/signup` and create accounts from the CLI instead (see below).                 |
 | `MAX_UPLOAD_SIZE`   | `209715200` (200 MB)    | **Required**. Largest video accepted, in bytes. Enforced by tusd and checked on the upload page.          |
 | `MAX_USER_UPLOAD_SIZE` | `2147483648` (2 GB) | Total size of videos one user can have stored at once, in bytes. Checked when an upload starts.          |
+| `SMTP_HOST`         | _(empty)_               | SMTP server for password reset emails, which the worker sends. Leave empty if you don't need password resets. |
+| `SMTP_PORT`         | `587`                   | SMTP port.                                                                                                |
+| `SMTP_USERNAME`     | _(empty)_               | SMTP login. Leave empty for servers that don't require authentication.                                    |
+| `SMTP_PASSWORD`     | _(empty)_               | SMTP password.                                                                                            |
+| `SMTP_TLS`          | `false`                 | `true` connects with TLS from the start (usually port 465). `false` upgrades with STARTTLS when the server supports it (usually 587). |
+| `SMTP_FROM`         | `SMTP_USERNAME`         | Sender address for emails, e.g. `Framenote <noreply@example.com>`.                                        |
+
+Password reset links point at `PUBLIC_URL` and expire after an hour. Under `yarn dev`, set `PUBLIC_URL=http://localhost:3000` so the links reach `next dev`.
 
 `DATABASE_URL` in the template is only used by tools on the host (see [Local development](#local-development)); containers get their own from `docker-compose.yml`. Compose refuses to start if `SESSION_SECRET` or `MAX_UPLOAD_SIZE` is unset.
 

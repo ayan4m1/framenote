@@ -38,6 +38,17 @@
   font-size: 0.875rem;
 }
 
+.hint {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.forgot {
+  align-self: flex-end;
+  font-size: 0.8125rem;
+  color: var(--accent);
+}
+
 .switch {
   margin-top: 20px;
   font-size: 0.875rem;

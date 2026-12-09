@@ -16,18 +16,21 @@ enum UserRole {
 }
 
 model User {
-  id                Int                @id @default(autoincrement())
-  email             String             @unique
-  name              String?
-  role              UserRole           @default(USER)
+  id                     Int                @id @default(autoincrement())
+  email                  String             @unique
+  name                   String?
+  role                   UserRole           @default(USER)
   // bcrypt hash (includes salt and cost); never select this outside auth code.
-  passwordHash      String
-  createdAt         DateTime           @default(now())
-  videos            Video[]
-  videoAnnotations  VideoAnnotation[]
-  videoPausePoints  VideoPausePoint[]
-  videoTimeRescales VideoTimeRescale[]
-  shareLinks        ShareLink[]
+  passwordHash           String
+  // SHA-256 of the emailed reset token; the token itself is never stored.
+  passwordResetTokenHash String?            @unique
+  passwordResetExpiresAt DateTime?
+  createdAt              DateTime           @default(now())
+  videos                 Video[]
+  videoAnnotations       VideoAnnotation[]
+  videoPausePoints       VideoPausePoint[]
+  videoTimeRescales      VideoTimeRescale[]
+  shareLinks             ShareLink[]
 }
 
 enum VideoStatus {

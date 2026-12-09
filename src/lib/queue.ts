@@ -5,7 +5,8 @@ import {
   ensureQueues,
   QUEUES,
   type DeleteMediaJob,
-  type ProcessVideoJob
+  type ProcessVideoJob,
+  type SendPasswordResetJob
 } from '@/lib/jobs';
 
 // One started pg-boss instance per server process (survives dev hot reloads).
@@ -28,4 +29,8 @@ export async function enqueueProcessVideo(data: ProcessVideoJob) {
 
 export async function enqueueDeleteMedia(data: DeleteMediaJob) {
   await (await getBoss()).send(QUEUES.deleteMedia, data);
+}
+
+export async function enqueuePasswordReset(data: SendPasswordResetJob) {
+  await (await getBoss()).send(QUEUES.sendPasswordReset, data);
 }

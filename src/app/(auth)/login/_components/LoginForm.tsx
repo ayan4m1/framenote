@@ -39,6 +39,9 @@ export function LoginForm() {
             required
           />
         </label>
+        <Link href="/forgot-password" className={styles.forgot}>
+          Forgot password?
+        </Link>
         {state.error && (
           <p role="alert" className={styles.error}>
             {state.error}

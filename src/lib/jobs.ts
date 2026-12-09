@@ -1,15 +1,19 @@
 // Shared by the Next.js app (producer) and the worker (consumer). Must not
 // import server-only or next/* modules, since the worker is bundled separately.
 import { PgBoss } from 'pg-boss';
+import { PASSWORD_RESET_TTL_MS } from '@/lib/password-reset';
 
 export const QUEUES = {
   processVideo: 'process-video',
   deleteMedia: 'delete-media',
-  pruneRateLimits: 'prune-rate-limits'
+  pruneRateLimits: 'prune-rate-limits',
+  sendPasswordReset: 'send-password-reset'
 } as const;
 
 export type ProcessVideoJob = { videoId: string };
 export type DeleteMediaJob = { videoId: string };
+// `url` carries the reset token, so the queue keeps these jobs briefly.
+export type SendPasswordResetJob = { to: string; url: string };
 
 export function createBoss(options: { maintenance: boolean }) {
   const connectionString = process.env.DATABASE_URL;
@@ -32,4 +36,11 @@ export async function ensureQueues(boss: PgBoss) {
   });
   await boss.createQueue(QUEUES.deleteMedia, { retryLimit: 3 });
   await boss.createQueue(QUEUES.pruneRateLimits);
+  // Unsent jobs are dropped once the link would have expired anyway, and
+  // sent ones are deleted soon after.
+  await boss.createQueue(QUEUES.sendPasswordReset, {
+    retryLimit: 3,
+    retentionSeconds: PASSWORD_RESET_TTL_MS / 1000,
+    deleteAfterSeconds: 60
+  });
 }

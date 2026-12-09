@@ -13,9 +13,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except login, sign-up, share links, API routes, Next internals
-  // and static files.
+  // Everything except login, sign-up, password reset, share links, API
+  // routes, Next internals and static files.
   matcher: [
-    '/((?!login|signup|share/|api/|_next/|favicon.ico|.*\\.[\\w]+$).*)'
+    '/((?!login|signup|forgot-password|reset-password/|share/|api/|_next/|favicon.ico|.*\\.[\\w]+$).*)'
   ]
 };
