@@ -2,12 +2,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPause } from '@fortawesome/free-solid-svg-icons';
-import {
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent
-} from 'react';
+import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { usePlayer } from '@/features/player/PlayerProvider';
 import { useAnnotations } from './AnnotationsProvider';
 import {

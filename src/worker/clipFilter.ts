@@ -89,23 +89,25 @@ function buildSegments(
   pausesMs: number[],
   minGapMs: number
 ): Segment[] {
-  const cuts = [
-    ...rescales.flatMap((r) => [r.startMs, r.endMs]),
-    ...pausesMs
-  ]
+  const cuts = [...rescales.flatMap((r) => [r.startMs, r.endMs]), ...pausesMs]
     .filter((ms) => ms > 0 && ms < lengthMs)
     .sort((a, b) => a - b);
 
   const bounds = [0];
   for (const ms of cuts) {
-    if (ms - bounds[bounds.length - 1] >= minGapMs && lengthMs - ms >= minGapMs) {
+    if (
+      ms - bounds[bounds.length - 1] >= minGapMs &&
+      lengthMs - ms >= minGapMs
+    ) {
       bounds.push(ms);
     }
   }
   bounds.push(lengthMs);
 
   const nearest = (ms: number) =>
-    bounds.reduce((best, b) => (Math.abs(b - ms) < Math.abs(best - ms) ? b : best));
+    bounds.reduce((best, b) =>
+      Math.abs(b - ms) < Math.abs(best - ms) ? b : best
+    );
   const holds = new Set(pausesMs.map(nearest));
 
   // A hold freezes the frame at the pause point, which starts the next
@@ -133,7 +135,8 @@ function atempo(factor: number) {
     filters.push('atempo=0.5');
     rest /= 0.5;
   }
-  if (Math.abs(rest - 1) > 1e-6) filters.push(`atempo=${Number(rest.toFixed(6))}`);
+  if (Math.abs(rest - 1) > 1e-6)
+    filters.push(`atempo=${Number(rest.toFixed(6))}`);
   return filters;
 }
 
@@ -154,7 +157,8 @@ export function buildClipFilter(options: {
 }): string | null {
   const { startMs, endMs, hasAudio } = options;
   const lengthMs = endMs - startMs;
-  const relative = (ms: number) => Math.min(lengthMs, Math.max(0, ms - startMs));
+  const relative = (ms: number) =>
+    Math.min(lengthMs, Math.max(0, ms - startMs));
 
   const annotations = options.annotations.filter(
     (a) => a.startMs <= endMs && annotationEndMs(a) >= startMs
@@ -199,9 +203,13 @@ export function buildClipFilter(options: {
   const frameRate = Number(options.fps.toFixed(5));
 
   if (n > 1) {
-    graph.push(`${video}split=${n}${segments.map((_, i) => `[v${i}]`).join('')}`);
+    graph.push(
+      `${video}split=${n}${segments.map((_, i) => `[v${i}]`).join('')}`
+    );
     if (hasAudio) {
-      graph.push(`[0:a]asplit=${n}${segments.map((_, i) => `[a${i}]`).join('')}`);
+      graph.push(
+        `[0:a]asplit=${n}${segments.map((_, i) => `[a${i}]`).join('')}`
+      );
     }
   }
 
@@ -219,7 +227,9 @@ export function buildClipFilter(options: {
     // PAUSE_HOLD_MS whatever the segment's rate.
     const v = [
       `trim=${range}`,
-      s.factor === 1 ? 'setpts=PTS-STARTPTS' : `setpts=(PTS-STARTPTS)/${s.factor}`,
+      s.factor === 1
+        ? 'setpts=PTS-STARTPTS'
+        : `setpts=(PTS-STARTPTS)/${s.factor}`,
       `fps=${frameRate}`
     ];
     if (s.holdBefore) v.push(`tpad=start_mode=clone:start_duration=${holdSec}`);

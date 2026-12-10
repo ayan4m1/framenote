@@ -10,7 +10,8 @@ import { clipPath, clipsDir, mediaPath } from '../paths';
 
 // DejaVu ships with the worker image (fonts-dejavu-core).
 const FONT_FILE =
-  process.env.CLIP_FONT_FILE ?? '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
+  process.env.CLIP_FONT_FILE ??
+  '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
 
 const DEFAULT_FPS = 30;
 

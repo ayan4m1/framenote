@@ -37,7 +37,10 @@ export function ClipsPanel({
   title: string;
   clips: ClipSummary[];
   remove: (clipId: string) => Promise<ActionResult>;
-  createShare: (clipId: string, expiry: ShareLinkExpiry) => Promise<ActionResult>;
+  createShare: (
+    clipId: string,
+    expiry: ShareLinkExpiry
+  ) => Promise<ActionResult>;
   revokeShare: (id: number) => Promise<ActionResult>;
 }) {
   useClipStatus(
@@ -50,8 +53,8 @@ export function ClipsPanel({
       <h2>Clips</h2>
       {clips.length === 0 ? (
         <p className={styles.hint}>
-          Use Export clip under the player to render the A–B loop (or the
-          whole video) as a downloadable MP4.
+          Use Export clip under the player to render the A–B loop (or the whole
+          video) as a downloadable MP4.
         </p>
       ) : (
         <ul className={styles.clipList}>

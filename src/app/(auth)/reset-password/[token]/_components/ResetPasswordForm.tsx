@@ -7,10 +7,10 @@ import { submitPasswordReset, type ResetPasswordState } from '../actions';
 import styles from '../../../auth.module.css';
 
 export function ResetPasswordForm({ token }: { token: string }) {
-  const [state, action, pending] = useActionState<
-    ResetPasswordState,
-    FormData
-  >(submitPasswordReset, {});
+  const [state, action, pending] = useActionState<ResetPasswordState, FormData>(
+    submitPasswordReset,
+    {}
+  );
 
   return (
     <form action={action} className={styles.form}>

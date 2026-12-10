@@ -43,13 +43,21 @@
   /* --annotation-color and --annotation-text are set inline per box. */
   border: 2px solid var(--annotation-color, var(--annotation));
   border-radius: 2px;
-  background: color-mix(in srgb, var(--annotation-color, var(--annotation)) 12%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--annotation-color, var(--annotation)) 12%,
+    transparent
+  );
   cursor: pointer;
 }
 
 .box[data-selected] {
   border-width: 3px;
-  background: color-mix(in srgb, var(--annotation-color, var(--annotation)) 25%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--annotation-color, var(--annotation)) 25%,
+    transparent
+  );
 }
 
 .box[data-pending],

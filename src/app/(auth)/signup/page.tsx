@@ -27,8 +27,8 @@ async function Signup() {
   if (!signupEnabled()) {
     return (
       <p>
-        Sign-up is disabled on this server. Ask an administrator for an
-        account, or <Link href="/login">sign in</Link>.
+        Sign-up is disabled on this server. Ask an administrator for an account,
+        or <Link href="/login">sign in</Link>.
       </p>
     );
   }

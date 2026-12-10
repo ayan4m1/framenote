@@ -2,12 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { clientIp } from '@/lib/client-ip';
-import {
-  hit,
-  resetLimit,
-  tooManyAttempts,
-  type Limit
-} from '@/lib/rate-limit';
+import { hit, resetLimit, tooManyAttempts, type Limit } from '@/lib/rate-limit';
 import { clearSession, setSession } from '@/lib/session';
 import { authenticate } from '@/lib/users';
 import { emailInput } from '@/lib/validation';

@@ -17,8 +17,8 @@ export function ForgotPasswordForm() {
     return (
       <>
         <p role="status">
-          If an account exists for <strong>{state.email}</strong>, we’ve sent
-          it a link to set a new password. The link expires in an hour.
+          If an account exists for <strong>{state.email}</strong>, we’ve sent it
+          a link to set a new password. The link expires in an hour.
         </p>
         <p className={styles.switch}>
           <Link href="/login">Back to sign in</Link>
