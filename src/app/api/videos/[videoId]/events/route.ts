@@ -3,10 +3,10 @@ import { prisma } from '@/lib/prisma';
 
 const POLL_MS = 2000;
 
-// Server-sent events with the video's processing status and the status of
-// any clips rendering from it. Polls the database, since the worker updates
-// status outside of this process; closes once the video is READY or FAILED
-// and no clip is still PROCESSING.
+// Server-sent events with the video's processing status and progress, and
+// the status of any clips rendering from it. Polls the database, since the
+// worker updates status outside of this process; closes once the video is
+// READY or FAILED and no clip is still PROCESSING.
 export async function GET(
   request: Request,
   ctx: RouteContext<'/api/videos/[videoId]/events'>
@@ -23,6 +23,9 @@ export async function GET(
       select: {
         status: true,
         error: true,
+        phase: true,
+        progressPct: true,
+        phaseStartedAt: true,
         videoClips: {
           where: {
             OR: [{ status: 'PROCESSING' }, { id: { in: [...watched] } }]
@@ -51,8 +54,7 @@ export async function GET(
           controller.enqueue(encoder.encode(`data: ${payload}\n\n`));
           last = payload;
         }
-        const settled =
-          video?.status === 'READY' || video?.status === 'FAILED';
+        const settled = video?.status === 'READY' || video?.status === 'FAILED';
         const rendering = video?.clips.some((c) => c.status === 'PROCESSING');
         if (!video || (settled && !rendering)) break;
         await new Promise((resolve) => setTimeout(resolve, POLL_MS));

@@ -157,3 +157,49 @@ export const userGroupInput = z.object({
 });
 
 export type UserGroupInput = z.input<typeof userGroupInput>;
+
+export const tagName = z
+  .string()
+  .trim()
+  .min(1, 'Tag can’t be empty.')
+  .max(40, 'Tags must be 40 characters or fewer.');
+
+export const tagId = z.number().int().positive();
+
+// Video ids sent by the library's bulk actions.
+export const videoIds = z
+  .array(z.string().min(1).max(64))
+  .min(1, 'Select at least one video.')
+  .max(500, 'Select at most 500 videos.');
+
+export const LIBRARY_SORTS = [
+  'newest',
+  'oldest',
+  'title',
+  'duration',
+  'size'
+] as const;
+export type LibrarySort = (typeof LIBRARY_SORTS)[number];
+
+// The library's URL search params. Anything malformed falls back to the
+// default rather than erroring, since these come from hand-editable URLs.
+export const libraryQuery = z.object({
+  q: z.string().trim().max(200).catch('').default(''),
+  sort: z.enum(LIBRARY_SORTS).catch('newest').default('newest'),
+  status: z
+    .enum(['UPLOADING', 'PROCESSING', 'READY', 'FAILED'])
+    .optional()
+    .catch(undefined),
+  tag: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((value) =>
+      [value ?? []]
+        .flat()
+        .map(Number)
+        .filter((id) => Number.isInteger(id) && id > 0)
+    )
+    .catch([])
+});
+
+export type LibraryQuery = z.infer<typeof libraryQuery>;

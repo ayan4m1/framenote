@@ -1,14 +1,22 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { VideoCard } from '@/components/VideoCard';
 import { requireUser } from '@/lib/auth';
+import { listTags } from '@/lib/dal/tags';
 import { getUploadLimits } from '@/lib/dal/upload-limits';
-import { getStorageUsed, listVideos } from '@/lib/dal/videos';
+import { countVideos, getStorageUsed, listVideos } from '@/lib/dal/videos';
 import { formatBytes } from '@/lib/uploads';
+import { libraryQuery } from '@/lib/validation';
+import {
+  deleteSelectedVideos,
+  tagSelectedVideos,
+  untagSelectedVideos
+} from './actions';
+import { LibraryFilters } from './_components/LibraryFilters';
+import { LibraryGrid } from './_components/LibraryGrid';
 import styles from './app.module.css';
 import library from './library.module.css';
 
-export default function LibraryPage() {
+export default function LibraryPage({ searchParams }: PageProps<'/'>) {
   return (
     <>
       <div className={library.header}>
@@ -18,7 +26,7 @@ export default function LibraryPage() {
         </Suspense>
       </div>
       <Suspense fallback={<p className={library.empty}>Loading videos…</p>}>
-        <VideoGrid />
+        <VideoGrid searchParams={searchParams} />
       </Suspense>
     </>
   );
@@ -48,11 +56,20 @@ async function StorageUsage() {
   );
 }
 
-async function VideoGrid() {
+async function VideoGrid({
+  searchParams
+}: {
+  searchParams: PageProps<'/'>['searchParams'];
+}) {
   const user = await requireUser();
-  const videos = await listVideos(user.id);
+  const query = libraryQuery.parse(await searchParams);
+  const [videos, tags] = await Promise.all([
+    listVideos(user.id, query),
+    listTags(user.id)
+  ]);
 
-  if (videos.length === 0) {
+  // Nothing matched: tell an empty library apart from an empty search.
+  if (videos.length === 0 && (await countVideos(user.id)) === 0) {
     return (
       <p className={library.empty}>
         No videos yet. <Link href="/upload">Upload one</Link> to start
@@ -62,12 +79,21 @@ async function VideoGrid() {
   }
 
   return (
-    <ul className={library.grid}>
-      {videos.map((video) => (
-        <li key={video.id}>
-          <VideoCard video={video} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <LibraryFilters tags={tags} />
+      {videos.length === 0 ? (
+        <p className={library.empty}>No videos match these filters.</p>
+      ) : (
+        <LibraryGrid
+          videos={videos}
+          tags={tags}
+          actions={{
+            remove: deleteSelectedVideos,
+            tag: tagSelectedVideos,
+            untag: untagSelectedVideos
+          }}
+        />
+      )}
+    </>
   );
 }

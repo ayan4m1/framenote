@@ -15,9 +15,17 @@ import {
   pausePointMs,
   shareLinkExpiry,
   type ShareLinkExpiry,
+  tagId,
+  tagName,
   timeRescaleInput,
   videoTitle
 } from '@/lib/validation';
+import {
+  deleteVideos,
+  retryProcessing as requeue,
+  tagVideos,
+  untagVideos
+} from '@/lib/videos';
 
 // Server actions are reachable by direct POST, so every one re-checks the
 // session and that the video belongs to the caller.
@@ -337,10 +345,44 @@ export async function deleteClip(
 }
 
 export async function deleteVideo(videoId: string): Promise<ActionResult> {
-  if (!(await authorize(videoId))) return notFound;
-  // Files live on the worker's volumes, so the worker removes them.
-  await enqueueDeleteMedia({ videoId });
-  // Annotations, pause points, time scaling and share links cascade.
-  await prisma.video.delete({ where: { id: videoId } });
+  const user = await requireUser();
+  if (!(await deleteVideos(user.id, [videoId]))) return notFound;
   redirect('/');
+}
+
+export async function retryProcessing(videoId: string): Promise<ActionResult> {
+  const user = await requireUser();
+  if (!(await requeue(user.id, videoId))) {
+    return { ok: false, error: 'Only failed videos can be retried.' };
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function addTag(
+  videoId: string,
+  name: unknown
+): Promise<ActionResult> {
+  const user = await authorize(videoId);
+  if (!user) return notFound;
+  const parsed = tagName.safeParse(name);
+  if (!parsed.success) return invalid(parsed.error);
+
+  await tagVideos(user.id, [videoId], parsed.data);
+  refresh();
+  return { ok: true };
+}
+
+export async function removeTag(
+  videoId: string,
+  tag: unknown
+): Promise<ActionResult> {
+  const user = await authorize(videoId);
+  if (!user) return notFound;
+  const parsed = tagId.safeParse(tag);
+  if (!parsed.success) return invalid(parsed.error);
+
+  await untagVideos(user.id, [videoId], parsed.data);
+  refresh();
+  return { ok: true };
 }

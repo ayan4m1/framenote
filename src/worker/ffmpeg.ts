@@ -2,7 +2,16 @@ import { spawn } from 'node:child_process';
 
 const STDERR_TAIL = 4000;
 
-function run(command: string, args: string[], options: { cwd?: string } = {}) {
+// With onProgress, ffmpeg writes key=value progress blocks to stdout
+// (-progress pipe:1) and the callback gets the output position in ms; stdout
+// isn't collected then.
+function run(
+  command: string,
+  args: string[],
+  options: { cwd?: string; onProgress?: (outTimeMs: number) => void } = {}
+) {
+  const { onProgress } = options;
+  if (onProgress) args = ['-progress', 'pipe:1', '-nostats', ...args];
   return new Promise<string>((resolve, reject) => {
     const child = spawn(command, args, {
       cwd: options.cwd,
@@ -10,14 +19,25 @@ function run(command: string, args: string[], options: { cwd?: string } = {}) {
     });
     let stdout = '';
     let stderr = '';
-    child.stdout.on('data', (chunk) => (stdout += chunk));
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk;
+      if (!onProgress) return;
+      const lines = stdout.split('\n');
+      stdout = lines.pop() ?? '';
+      for (const line of lines) {
+        // Despite the name, out_time_ms is also in microseconds.
+        const match = /^out_time_us=(\d+)/.exec(line);
+        if (match) onProgress(Number(match[1]) / 1000);
+      }
+    });
     child.stderr.on('data', (chunk) => {
       stderr = (stderr + chunk).slice(-STDERR_TAIL);
     });
     child.on('error', reject);
     child.on('close', (code) => {
       if (code === 0) resolve(stdout);
-      else reject(new Error(`${command} exited with ${code}: ${stderr.trim()}`));
+      else
+        reject(new Error(`${command} exited with ${code}: ${stderr.trim()}`));
     });
   });
 }
@@ -93,20 +113,28 @@ const ENCODE_ARGS = [
 ];
 
 // Caps width at 1080p-class.
-export function transcode(input: string, output: string) {
-  return run('ffmpeg', [
-    '-y',
-    '-i',
-    input,
-    '-map',
-    '0:v:0',
-    '-map',
-    '0:a:0?',
-    '-vf',
-    "scale='min(1920,iw)':-2",
-    ...ENCODE_ARGS,
-    output
-  ]);
+export function transcode(
+  input: string,
+  output: string,
+  onProgress?: (outTimeMs: number) => void
+) {
+  return run(
+    'ffmpeg',
+    [
+      '-y',
+      '-i',
+      input,
+      '-map',
+      '0:v:0',
+      '-map',
+      '0:a:0?',
+      '-vf',
+      "scale='min(1920,iw)':-2",
+      ...ENCODE_ARGS,
+      output
+    ],
+    { onProgress }
+  );
 }
 
 const seconds = (ms: number) => (ms / 1000).toFixed(3);
@@ -128,8 +156,9 @@ export function renderClip(
   }
 ) {
   const maps = options.filter
-    ? ['-filter_complex', options.filter, '-map', '[v]']
-        .concat(options.hasAudio ? ['-map', '[a]'] : [])
+    ? ['-filter_complex', options.filter, '-map', '[v]'].concat(
+        options.hasAudio ? ['-map', '[a]'] : []
+      )
     : ['-map', '0:v:0', '-map', '0:a:0?'];
   return run(
     'ffmpeg',

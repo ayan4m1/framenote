@@ -10,3 +10,16 @@
 .badge[data-status='FAILED'] {
   color: var(--danger);
 }
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.bar {
+  width: 120px;
+  height: 4px;
+  accent-color: var(--accent);
+}

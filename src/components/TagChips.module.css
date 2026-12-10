@@ -1,0 +1,33 @@
+.chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* Overrides the global button styles. */
+.chip .remove {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.chip .remove:hover {
+  color: var(--danger);
+}

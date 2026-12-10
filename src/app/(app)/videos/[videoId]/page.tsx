@@ -8,10 +8,12 @@ import { requireUser } from '@/lib/auth';
 import { listAnnotations } from '@/lib/dal/annotations';
 import { listClips } from '@/lib/dal/clips';
 import { listPausePoints } from '@/lib/dal/pause-points';
+import { listTags } from '@/lib/dal/tags';
 import { listTimeRescales } from '@/lib/dal/time-rescales';
-import { getVideo, listShareLinks } from '@/lib/dal/videos';
+import { getVideo, listShareLinks, listVideoTags } from '@/lib/dal/videos';
 import { downloadUrl, mediaUrl } from '@/lib/media';
 import {
+  addTag,
   createAnnotation,
   createClip,
   createClipShareLink,
@@ -24,7 +26,9 @@ import {
   movePausePoint,
   deleteTimeRescale,
   deleteVideo,
+  removeTag,
   renameVideo,
+  retryProcessing,
   revokeShareLink,
   updateAnnotation
 } from './actions';
@@ -32,6 +36,7 @@ import { ClipsPanel } from './_components/ClipsPanel';
 import { DeleteVideoButton } from './_components/DeleteVideoButton';
 import { ProcessingState } from './_components/ProcessingState';
 import { ShareLinks } from './_components/ShareLinks';
+import { VideoTags } from './_components/VideoTags';
 import { VideoTitle } from './_components/VideoTitle';
 import styles from './video.module.css';
 
@@ -52,13 +57,27 @@ async function VideoDetail({
   const user = await requireUser();
   const video = await getVideo(videoId, user.id);
   if (!video) notFound();
+  const [tags, allTags] = await Promise.all([
+    listVideoTags(video.id),
+    listTags(user.id)
+  ]);
 
   const header = (
     <div className={styles.header}>
-      <VideoTitle
-        title={video.title}
-        rename={renameVideo.bind(null, video.id)}
-      />
+      <div className={styles.titleBlock}>
+        <VideoTitle
+          title={video.title}
+          rename={renameVideo.bind(null, video.id)}
+        />
+        <VideoTags
+          tags={tags}
+          allTags={allTags}
+          add={
+            video.status === 'READY' ? addTag.bind(null, video.id) : undefined
+          }
+          remove={removeTag.bind(null, video.id)}
+        />
+      </div>
       <div className={styles.headerActions}>
         {video.status === 'READY' && (
           // Caddy serves the processed MP4; the raw upload isn't kept.
@@ -79,10 +98,19 @@ async function VideoDetail({
     return (
       <>
         {header}
+        {/* Keyed by status so a retry (FAILED -> PROCESSING) starts a
+            fresh status stream. */}
         <ProcessingState
+          key={video.status}
           videoId={video.id}
           status={video.status}
           error={video.error}
+          progress={{
+            phase: video.phase,
+            progressPct: video.progressPct,
+            phaseStartedAt: video.phaseStartedAt?.toISOString() ?? null
+          }}
+          retry={retryProcessing.bind(null, video.id)}
         />
       </>
     );

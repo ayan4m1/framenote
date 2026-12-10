@@ -33,6 +33,7 @@ model User {
   videoClips             VideoClip[]
   shareLinks             ShareLink[]
   groups                 UserGroup[]
+  tags                   Tag[]
 }
 
 // Admin-managed set of users. A null limit inherits the application default
@@ -56,6 +57,13 @@ enum VideoStatus {
   FAILED
 }
 
+// What the worker is doing while a video is PROCESSING; null while queued.
+enum ProcessingPhase {
+  HASHING
+  TRANSCODING
+  THUMBNAILS
+}
+
 model Video {
   id                String             @id @default(cuid())
   title             String
@@ -69,6 +77,11 @@ model Video {
   // Size of the original upload, counted against MAX_USER_UPLOAD_SIZE.
   sizeBytes         BigInt             @default(0)
   hash              String?            @unique
+  // Live progress of the current phase (0..100), written by the worker and
+  // cleared once processing settles. phaseStartedAt drives the ETA.
+  phase             ProcessingPhase?
+  progressPct       Float?
+  phaseStartedAt    DateTime?
   uploader          User               @relation(fields: [uploaderId], references: [id])
   uploaderId        Int
   createdAt         DateTime           @default(now())
@@ -77,6 +90,30 @@ model Video {
   videoTimeRescales VideoTimeRescale[]
   videoClips        VideoClip[]
   shareLinks        ShareLink[]
+  tags              VideoTag[]
+}
+
+// A user's own label for grouping videos in the library.
+model Tag {
+  id        Int        @id @default(autoincrement())
+  name      String
+  owner     User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerId   Int
+  createdAt DateTime   @default(now())
+  videos    VideoTag[]
+
+  @@unique([ownerId, name])
+}
+
+model VideoTag {
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoId   String
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  tagId     Int
+  createdAt DateTime @default(now())
+
+  @@id([videoId, tagId])
+  @@index([tagId])
 }
 
 model VideoAnnotation {
