@@ -78,7 +78,9 @@ export function Scrubber({
   // Moves the dragged end, keeping at least one frame between the two, and
   // seeks there so the frame under the edge is on screen.
   const dragEdge = (event: PointerEvent) => {
-    if (!resize) return;
+    if (!resize) {
+      return;
+    }
     const ms = Math.round(fractionAt(event) * durationMs);
     const minMs = Math.ceil(1000 / fps);
     const next =
@@ -110,7 +112,9 @@ export function Scrubber({
       onPointerMove={(event) => {
         const fraction = fractionAt(event);
         setHover(fraction);
-        if (dragging.current) seek(fraction * durationMs);
+        if (dragging.current) {
+          seek(fraction * durationMs);
+        }
       }}
       onPointerUp={() => (dragging.current = false)}
       onPointerLeave={() => setHover(null)}
@@ -143,7 +147,9 @@ export function Scrubber({
             }}
             onPointerMove={dragEdge}
             onPointerUp={() => {
-              if (!resize) return;
+              if (!resize) {
+                return;
+              }
               setResize(null);
               if (
                 resize.startMs !== marker.startMs ||
@@ -208,7 +214,9 @@ export function Scrubber({
             onPointerDown={(event) => {
               event.stopPropagation();
               suppressClick.current = false;
-              if (!onPausePointMove) return;
+              if (!onPausePointMove) {
+                return;
+              }
               event.currentTarget.setPointerCapture(event.pointerId);
               setMove({
                 id: pausePoint.id,
@@ -218,7 +226,9 @@ export function Scrubber({
               });
             }}
             onPointerMove={(event) => {
-              if (move?.id !== pausePoint.id) return;
+              if (move?.id !== pausePoint.id) {
+                return;
+              }
               if (!move.moved) {
                 if (Math.abs(event.clientX - move.fromX) < 4) {
                   return;
@@ -230,9 +240,13 @@ export function Scrubber({
               seek(next);
             }}
             onPointerUp={() => {
-              if (move?.id !== pausePoint.id) return;
+              if (move?.id !== pausePoint.id) {
+                return;
+              }
               setMove(null);
-              if (!move.moved) return;
+              if (!move.moved) {
+                return;
+              }
               // The click that follows this pointerup ends the drag, so it
               // shouldn't also seek to the pause point.
               suppressClick.current = true;
@@ -242,7 +256,9 @@ export function Scrubber({
             }}
             onPointerCancel={() => setMove(null)}
             onClick={() => {
-              if (!suppressClick.current) onPausePointClick?.(pausePoint.id);
+              if (!suppressClick.current) {
+                onPausePointClick?.(pausePoint.id);
+              }
             }}
             aria-label={`Pause point at ${formatMs(atMs)}`}
           />

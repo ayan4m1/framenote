@@ -5,10 +5,14 @@ let transport: Transporter | undefined;
 // Built on first use, so the worker still starts (and processes videos)
 // when SMTP isn't configured; only mail jobs fail.
 function getTransport() {
-  if (transport) return transport;
+  if (transport) {
+    return transport;
+  }
 
   const host = process.env.SMTP_HOST;
-  if (!host) throw new Error('SMTP_HOST is not set');
+  if (!host) {
+    throw new Error('SMTP_HOST is not set');
+  }
   const user = process.env.SMTP_USERNAME;
 
   transport = nodemailer.createTransport({
@@ -29,6 +33,8 @@ export async function sendMail(message: {
   html: string;
 }) {
   const from = process.env.SMTP_FROM || process.env.SMTP_USERNAME;
-  if (!from) throw new Error('SMTP_FROM is not set');
+  if (!from) {
+    throw new Error('SMTP_FROM is not set');
+  }
   return getTransport().sendMail({ from, ...message });
 }

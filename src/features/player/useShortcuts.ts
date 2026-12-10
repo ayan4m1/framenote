@@ -10,7 +10,9 @@ export type ShortcutMap = Record<
 >;
 
 function isTyping(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false;
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
   return (
     target.isContentEditable ||
     target.closest('input, textarea, select, [contenteditable]') !== null
@@ -28,11 +30,19 @@ export function useShortcuts(shortcuts: ShortcutMap) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey) return;
-      if (event.altKey || isTyping(event.target)) return;
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey) {
+        return;
+      }
+      if (event.altKey || isTyping(event.target)) {
+        return;
+      }
       const handler = ref.current[event.key];
-      if (!handler) return;
-      if (handler(event) === false) return;
+      if (!handler) {
+        return;
+      }
+      if (handler(event) === false) {
+        return;
+      }
       // Stops Space from also clicking a focused button or scrolling.
       event.preventDefault();
     };

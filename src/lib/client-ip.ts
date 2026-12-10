@@ -29,6 +29,8 @@ export async function clientIp() {
     .at(-1)
     ?.trim()
     .replace(/^::ffff:/, '');
-  if (!ip) return 'unknown';
+  if (!ip) {
+    return 'unknown';
+  }
   return isIPv6(ip) ? ipv6Network(ip.split('%')[0]) : ip;
 }

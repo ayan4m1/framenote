@@ -40,7 +40,9 @@ export async function signup(
   }
 
   const result = await createUser({ email, name, password });
-  if (!result.ok) return { error: result.error, email, name };
+  if (!result.ok) {
+    return { error: result.error, email, name };
+  }
 
   await setSession(result.user.id);
   redirect('/');

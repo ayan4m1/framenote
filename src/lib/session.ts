@@ -32,9 +32,13 @@ export function encodeSession(userId: number): string {
 }
 
 export function decodeSession(token: string | undefined): Session | null {
-  if (!token) return null;
+  if (!token) {
+    return null;
+  }
   const [data, signature] = token.split('.');
-  if (!data || !signature) return null;
+  if (!data || !signature) {
+    return null;
+  }
 
   const expected = Buffer.from(sign(data));
   const actual = Buffer.from(signature);
@@ -61,10 +65,14 @@ export function decodeSession(token: string | undefined): Session | null {
 // For requests that don't go through next/headers (e.g. tusd hooks, which
 // forward the browser's Cookie header in the hook payload).
 export function sessionFromCookieHeader(header: string | undefined) {
-  if (!header) return null;
+  if (!header) {
+    return null;
+  }
   for (const part of header.split(';')) {
     const [name, ...rest] = part.trim().split('=');
-    if (name === SESSION_COOKIE) return decodeSession(rest.join('='));
+    if (name === SESSION_COOKIE) {
+      return decodeSession(rest.join('='));
+    }
   }
   return null;
 }

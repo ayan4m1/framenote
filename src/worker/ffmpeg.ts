@@ -11,7 +11,9 @@ function run(
   options: { cwd?: string; onProgress?: (outTimeMs: number) => void } = {}
 ) {
   const { onProgress } = options;
-  if (onProgress) args = ['-progress', 'pipe:1', '-nostats', ...args];
+  if (onProgress) {
+    args = ['-progress', 'pipe:1', '-nostats', ...args];
+  }
   return new Promise<string>((resolve, reject) => {
     const child = spawn(command, args, {
       cwd: options.cwd,
@@ -21,7 +23,9 @@ function run(
     let stderr = '';
     child.stdout.on('data', (chunk) => {
       stdout += chunk;
-      if (!onProgress) return;
+      if (!onProgress) {
+        return;
+      }
       const lines = stdout.split('\n');
       stdout = lines.pop() ?? '';
       for (const line of lines) {
@@ -37,9 +41,11 @@ function run(
     });
     child.on('error', reject);
     child.on('close', (code) => {
-      if (code === 0) resolve(stdout);
-      else
+      if (code === 0) {
+        resolve(stdout);
+      } else {
         reject(new Error(`${command} exited with ${code}: ${stderr.trim()}`));
+      }
     });
   });
 }
@@ -55,7 +61,9 @@ export type ProbeResult = {
 
 // ffprobe rates are fractions like "30000/1001"; "0/0" means unknown.
 function parseRate(rate: string | undefined) {
-  if (!rate) return null;
+  if (!rate) {
+    return null;
+  }
   const [num, den = '1'] = rate.split('/');
   const fps = Number(num) / Number(den);
   return Number.isFinite(fps) && fps > 0 ? fps : null;

@@ -14,7 +14,9 @@ export function maxUploadSize() {
 export function uploadSizeCap() {
   const fallback = maxUploadSize();
   const raw = process.env.UPLOAD_SIZE_CAP;
-  if (!raw) return fallback;
+  if (!raw) {
+    return fallback;
+  }
   const value = Number(raw);
   if (!Number.isSafeInteger(value) || value < fallback) {
     throw new Error(
@@ -29,7 +31,9 @@ export function uploadSizeCap() {
 // Defaults to 2 GB, matching docker-compose.yml.
 export function maxUserUploadSize() {
   const raw = process.env.MAX_USER_UPLOAD_SIZE;
-  if (!raw) return 2 * 1000 ** 3;
+  if (!raw) {
+    return 2 * 1000 ** 3;
+  }
   const value = Number(raw);
   if (!Number.isSafeInteger(value) || value <= 0) {
     throw new Error('MAX_USER_UPLOAD_SIZE must be a positive byte count');

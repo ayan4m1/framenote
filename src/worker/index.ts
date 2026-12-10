@@ -23,16 +23,21 @@ function createLimiter(limit: number) {
   let active = 0;
   const waiting: (() => void)[] = [];
   return async function <T>(task: () => Promise<T>): Promise<T> {
-    if (active >= limit)
+    if (active >= limit) {
       await new Promise<void>((resolve) => waiting.push(resolve));
-    else active++;
+    } else {
+      active++;
+    }
     try {
       return await task();
     } finally {
       // Hand the slot straight to the next waiter, or free it.
       const next = waiting.shift();
-      if (next) next();
-      else active--;
+      if (next) {
+        next();
+      } else {
+        active--;
+      }
     }
   };
 }
@@ -47,8 +52,9 @@ await boss.work<ProcessVideoJob>(
   QUEUES.processVideo,
   { localConcurrency: WORKER_THREADS },
   async (jobs) => {
-    for (const job of jobs)
+    for (const job of jobs) {
       await ffmpegSlots(() => processVideo(job.data.videoId));
+    }
   }
 );
 
@@ -56,13 +62,16 @@ await boss.work<RenderClipJob>(
   QUEUES.renderClip,
   { localConcurrency: WORKER_THREADS },
   async (jobs) => {
-    for (const job of jobs)
+    for (const job of jobs) {
       await ffmpegSlots(() => renderClip(job.data.clipId));
+    }
   }
 );
 
 await boss.work<DeleteMediaJob>(QUEUES.deleteMedia, async (jobs) => {
-  for (const job of jobs) await deleteMedia(job.data.videoId, job.data.clipId);
+  for (const job of jobs) {
+    await deleteMedia(job.data.videoId, job.data.clipId);
+  }
 });
 
 await boss.work<SendPasswordResetJob>(
@@ -88,7 +97,9 @@ await boss.work<SendPasswordResetJob>(
 await boss.schedule(QUEUES.pruneRateLimits, '17 * * * *');
 await boss.work(QUEUES.pruneRateLimits, async () => {
   const count = await pruneRateLimits();
-  if (count) console.log(`pruned ${count} expired rate limits`);
+  if (count) {
+    console.log(`pruned ${count} expired rate limits`);
+  }
 });
 
 console.log(`worker ready (${WORKER_THREADS} ffmpeg threads)`);

@@ -18,7 +18,9 @@ export function useClipStatus(videoId: string, processingIds: string[]) {
   const key = processingIds.join(',');
 
   useEffect(() => {
-    if (!key) return;
+    if (!key) {
+      return;
+    }
     const rendering = new Set(key.split(','));
 
     const source = new EventSource(`/api/videos/${videoId}/events`);

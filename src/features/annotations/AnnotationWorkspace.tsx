@@ -200,7 +200,9 @@ function WorkspaceShortcuts({
     player.setSpeed(SPEEDS[index === -1 ? SPEEDS.indexOf(1) : next]);
   };
   const deleteSelected = () => {
-    if (readOnly || selectedId === null) return false;
+    if (readOnly || selectedId === null) {
+      return false;
+    }
     remove(selectedId);
   };
 
@@ -223,16 +225,23 @@ function WorkspaceShortcuts({
     ']': () => player.setLoopPoint('b'),
     '\\': player.clearLoop,
     p: () => {
-      if (pausePoints.readOnly) return false;
+      if (pausePoints.readOnly) {
+        return false;
+      }
       pausePoints.add(player.currentMs);
     },
     Delete: deleteSelected,
     Backspace: deleteSelected,
     Escape: () => {
-      if (helpOpen) onToggleHelp();
-      else if (draft) setDraft(null);
-      else if (selectedId !== null) select(null);
-      else return false;
+      if (helpOpen) {
+        onToggleHelp();
+      } else if (draft) {
+        setDraft(null);
+      } else if (selectedId !== null) {
+        select(null);
+      } else {
+        return false;
+      }
     },
     '?': onToggleHelp
   });
@@ -276,7 +285,9 @@ function AnnotatedControls({
           return;
         }
         const annotation = annotations.find((a) => a.id === id);
-        if (!annotation) return;
+        if (!annotation) {
+          return;
+        }
         pause();
         seek(annotation.startMs);
         select(id);
@@ -286,7 +297,9 @@ function AnnotatedControls({
       pausePoints={pausePoints.pausePoints}
       onPausePointClick={(id) => {
         const pausePoint = pausePoints.pausePoints.find((p) => p.id === id);
-        if (!pausePoint) return;
+        if (!pausePoint) {
+          return;
+        }
         pause();
         seek(pausePoint.atMs);
       }}

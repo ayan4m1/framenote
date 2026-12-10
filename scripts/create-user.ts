@@ -33,8 +33,11 @@ function promptHidden(question: string) {
           done();
           process.exit(130);
         }
-        if (char === '\u007f' || char === '\b') value = value.slice(0, -1);
-        else value += char;
+        if (char === '\u007f' || char === '\b') {
+          value = value.slice(0, -1);
+        } else {
+          value += char;
+        }
       }
     };
     stdout.write(question);
@@ -67,7 +70,9 @@ function parseRole(value: string): UserRole | null {
 }
 
 async function readRole(): Promise<UserRole> {
-  if (!process.stdin.isTTY) return 'USER';
+  if (!process.stdin.isTTY) {
+    return 'USER';
+  }
   const prompt = createInterface({
     input: process.stdin,
     output: process.stdout
@@ -76,7 +81,9 @@ async function readRole(): Promise<UserRole> {
     for (;;) {
       const answer = await prompt.question('Role (user/admin) [user]: ');
       const role = answer.trim() ? parseRole(answer) : 'USER';
-      if (role) return role;
+      if (role) {
+        return role;
+      }
       console.error('Enter "user" or "admin".');
     }
   } finally {

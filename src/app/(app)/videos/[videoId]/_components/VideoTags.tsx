@@ -32,8 +32,11 @@ export function VideoTags({
     setError(null);
     startTransition(async () => {
       const result = await action();
-      if (result.ok) after?.();
-      else setError(result.error);
+      if (result.ok) {
+        after?.();
+      } else {
+        setError(result.error);
+      }
     });
   }
 
@@ -50,7 +53,9 @@ export function VideoTags({
           onSubmit={(e) => {
             e.preventDefault();
             const value = name.trim();
-            if (!value) return;
+            if (!value) {
+              return;
+            }
             run(
               () => add(value),
               () => setName('')

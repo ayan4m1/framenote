@@ -14,7 +14,9 @@ export function PausePointPanel() {
   const { seek, pause } = usePlayer();
   const { pausePoints, readOnly, error, remove } = usePausePoints();
 
-  if (readOnly && pausePoints.length === 0) return null;
+  if (readOnly && pausePoints.length === 0) {
+    return null;
+  }
 
   const heading = (
     <>

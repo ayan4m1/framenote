@@ -39,7 +39,9 @@ export async function createUserGroup(
   ownerId: number | null
 ): Promise<ActionResult> {
   const parsed = userGroupInput.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
   return write(() =>
     prisma.userGroup.create({
       data: {
@@ -58,7 +60,9 @@ export async function renameUserGroup(
   input: unknown
 ): Promise<ActionResult> {
   const parsed = userGroupInput.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
   return write(() =>
     prisma.userGroup.update({ where: { id: groupId }, data: parsed.data })
   );
@@ -74,13 +78,17 @@ export async function addUserGroupMember(
   email: unknown
 ): Promise<ActionResult> {
   const parsed = emailInput.safeParse(email);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   const user = await prisma.user.findUnique({
     where: { email: parsed.data },
     select: { id: true }
   });
-  if (!user) return { ok: false, error: 'No user has that email address.' };
+  if (!user) {
+    return { ok: false, error: 'No user has that email address.' };
+  }
 
   // Connecting an existing member is a no-op.
   return write(() =>

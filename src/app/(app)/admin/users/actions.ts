@@ -34,13 +34,19 @@ export async function createUser(
   input: NewUserInput,
   role: unknown
 ): Promise<ActionResult> {
-  if (!(await requireAdminUser())) return forbidden;
+  if (!(await requireAdminUser())) {
+    return forbidden;
+  }
   const parsedRole = userRoleInput.safeParse(role);
-  if (!parsedRole.success) return invalid(parsedRole.error);
+  if (!parsedRole.success) {
+    return invalid(parsedRole.error);
+  }
 
   // Admins can add users even when public sign-up is disabled.
   const result = await insertUser(input, parsedRole.data);
-  if (!result.ok) return result;
+  if (!result.ok) {
+    return result;
+  }
   refresh();
   return { ok: true };
 }
@@ -49,9 +55,13 @@ export async function setUserPassword(
   userId: number,
   password: unknown
 ): Promise<ActionResult> {
-  if (!(await requireAdminUser())) return forbidden;
+  if (!(await requireAdminUser())) {
+    return forbidden;
+  }
   const parsed = passwordInput.safeParse(password);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   // Any outstanding reset link stops working once the password changes.
   const { count } = await prisma.user.updateMany({
@@ -70,13 +80,17 @@ export async function setUserRole(
   role: unknown
 ): Promise<ActionResult> {
   const admin = await requireAdminUser();
-  if (!admin) return forbidden;
+  if (!admin) {
+    return forbidden;
+  }
   // Keeps an admin from locking themselves (and possibly everyone) out.
   if (userId === admin.id) {
     return { ok: false, error: 'You can’t change your own role.' };
   }
   const parsed = userRoleInput.safeParse(role);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   const { count } = await prisma.user.updateMany({
     where: { id: userId },
@@ -88,7 +102,9 @@ export async function setUserRole(
 
 export async function deleteUser(userId: number): Promise<ActionResult> {
   const admin = await requireAdminUser();
-  if (!admin) return forbidden;
+  if (!admin) {
+    return forbidden;
+  }
   if (userId === admin.id) {
     return { ok: false, error: 'You can’t delete your own account.' };
   }
@@ -110,7 +126,9 @@ export async function deleteUser(userId: number): Promise<ActionResult> {
     prisma.video.deleteMany({ where: { uploaderId: userId } }),
     prisma.user.deleteMany({ where: { id: userId } })
   ]);
-  if (!results[5].count) return userNotFound;
+  if (!results[5].count) {
+    return userNotFound;
+  }
 
   // Files live on the worker's volumes, so the worker removes them. Queued
   // after the rows are gone, so a failed delete never loses media.

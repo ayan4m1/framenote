@@ -75,7 +75,9 @@ export function TimeRescalesProvider({
     startTransition(async () => {
       change(optimistic);
       const result = await write();
-      if (!result.ok) setError(result.error);
+      if (!result.ok) {
+        setError(result.error);
+      }
     });
   };
 
@@ -84,7 +86,9 @@ export function TimeRescalesProvider({
     readOnly: !actions,
     error,
     add: (input) => {
-      if (!actions) return;
+      if (!actions) {
+        return;
+      }
       run(
         {
           type: 'add',
@@ -94,7 +98,9 @@ export function TimeRescalesProvider({
       );
     },
     remove: (id) => {
-      if (!actions) return;
+      if (!actions) {
+        return;
+      }
       run({ type: 'remove', id }, () => actions.remove(id));
     }
   };

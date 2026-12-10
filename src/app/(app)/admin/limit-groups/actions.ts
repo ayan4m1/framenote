@@ -46,7 +46,9 @@ async function write(run: () => Promise<unknown>): Promise<ActionResult> {
       if (error.code === 'P2002') {
         return groupExists;
       }
-      if (error.code === 'P2025') return groupNotFound;
+      if (error.code === 'P2025') {
+        return groupNotFound;
+      }
     }
     throw error;
   }
@@ -60,7 +62,9 @@ const toBytes = (mb: number | null) =>
 
 function parseGroup(input: unknown) {
   const parsed = limitGroupInput.safeParse(input);
-  if (!parsed.success) return { error: invalid(parsed.error) };
+  if (!parsed.success) {
+    return { error: invalid(parsed.error) };
+  }
   const { name, maxUploadSizeMb, maxTotalUploadSizeMb } = parsed.data;
 
   // tusd rejects anything over its cap before the app sees it.
@@ -85,9 +89,13 @@ function parseGroup(input: unknown) {
 export async function createLimitGroup(
   input: LimitGroupInput
 ): Promise<ActionResult> {
-  if (!(await isAdmin())) return forbidden;
+  if (!(await isAdmin())) {
+    return forbidden;
+  }
   const { data, error } = parseGroup(input);
-  if (!data) return error;
+  if (!data) {
+    return error;
+  }
   return write(() => prisma.limitGroup.create({ data }));
 }
 
@@ -95,16 +103,22 @@ export async function updateLimitGroup(
   groupId: number,
   input: LimitGroupInput
 ): Promise<ActionResult> {
-  if (!(await isAdmin())) return forbidden;
+  if (!(await isAdmin())) {
+    return forbidden;
+  }
   const { data, error } = parseGroup(input);
-  if (!data) return error;
+  if (!data) {
+    return error;
+  }
   return write(() =>
     prisma.limitGroup.update({ where: { id: groupId }, data })
   );
 }
 
 export async function deleteLimitGroup(groupId: number): Promise<ActionResult> {
-  if (!(await isAdmin())) return forbidden;
+  if (!(await isAdmin())) {
+    return forbidden;
+  }
   // Memberships cascade; the users themselves are untouched.
   await prisma.limitGroup.deleteMany({ where: { id: groupId } });
   redirect('/admin/limit-groups');
@@ -114,15 +128,21 @@ export async function addLimitGroupMember(
   groupId: number,
   email: unknown
 ): Promise<ActionResult> {
-  if (!(await isAdmin())) return forbidden;
+  if (!(await isAdmin())) {
+    return forbidden;
+  }
   const parsed = emailInput.safeParse(email);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   const user = await prisma.user.findUnique({
     where: { email: parsed.data },
     select: { id: true }
   });
-  if (!user) return { ok: false, error: 'No user has that email address.' };
+  if (!user) {
+    return { ok: false, error: 'No user has that email address.' };
+  }
 
   // Connecting an existing member is a no-op.
   return write(() =>
@@ -137,7 +157,9 @@ export async function removeLimitGroupMember(
   groupId: number,
   userId: number
 ): Promise<ActionResult> {
-  if (!(await isAdmin())) return forbidden;
+  if (!(await isAdmin())) {
+    return forbidden;
+  }
   return write(() =>
     prisma.limitGroup.update({
       where: { id: groupId },

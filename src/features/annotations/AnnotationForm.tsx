@@ -15,7 +15,9 @@ import styles from './annotations.module.css';
 // Editor for the box the user just drew.
 export function AnnotationForm() {
   const { draft, setDraft, saveDraft } = useAnnotations();
-  if (!draft) return null;
+  if (!draft) {
+    return null;
+  }
 
   return (
     <form
@@ -25,7 +27,9 @@ export function AnnotationForm() {
         const note = String(formData.get('note') ?? '').trim();
         // Read the fields directly in case one was typed in but not committed.
         const timing = readTiming(formData);
-        if (note && timing) saveDraft({ note, ...timing });
+        if (note && timing) {
+          saveDraft({ note, ...timing });
+        }
       }}
     >
       <h2 className={styles.formTitle}>New annotation</h2>

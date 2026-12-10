@@ -28,7 +28,9 @@ const forbidden: ActionResult = {
 export async function createGroup(
   input: UserGroupInput
 ): Promise<ActionResult> {
-  if (!(await isAdmin())) return forbidden;
+  if (!(await isAdmin())) {
+    return forbidden;
+  }
   return createUserGroup(input, null);
 }
 
@@ -36,12 +38,16 @@ export async function updateGroup(
   groupId: number,
   input: UserGroupInput
 ): Promise<ActionResult> {
-  if (!(await isAdmin())) return forbidden;
+  if (!(await isAdmin())) {
+    return forbidden;
+  }
   return renameUserGroup(groupId, input);
 }
 
 export async function deleteGroup(groupId: number): Promise<ActionResult> {
-  if (!(await isAdmin())) return forbidden;
+  if (!(await isAdmin())) {
+    return forbidden;
+  }
   await deleteUserGroup(groupId);
   redirect('/admin/groups');
 }
@@ -50,7 +56,9 @@ export async function addGroupMember(
   groupId: number,
   email: unknown
 ): Promise<ActionResult> {
-  if (!(await isAdmin())) return forbidden;
+  if (!(await isAdmin())) {
+    return forbidden;
+  }
   return addUserGroupMember(groupId, email);
 }
 
@@ -58,6 +66,8 @@ export async function removeGroupMember(
   groupId: number,
   userId: number
 ): Promise<ActionResult> {
-  if (!(await isAdmin())) return forbidden;
+  if (!(await isAdmin())) {
+    return forbidden;
+  }
   return removeUserGroupMember(groupId, userId);
 }

@@ -27,11 +27,17 @@ export function parseTime(text: string): number | null {
   const match = /^(?:(?:(\d+):)?(\d+):)?(\d+)(?:\.(\d{1,3}))?$/.exec(
     text.trim()
   );
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   const [, hours, minutes, seconds, fraction] = match;
   // Below the leading unit, minutes and seconds must stay under 60.
-  if (minutes !== undefined && Number(seconds) >= 60) return null;
-  if (hours !== undefined && Number(minutes) >= 60) return null;
+  if (minutes !== undefined && Number(seconds) >= 60) {
+    return null;
+  }
+  if (hours !== undefined && Number(minutes) >= 60) {
+    return null;
+  }
   return (
     (Number(hours ?? 0) * 3600 + Number(minutes ?? 0) * 60 + Number(seconds)) *
       1000 +

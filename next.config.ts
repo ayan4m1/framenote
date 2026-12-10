@@ -13,7 +13,9 @@ const nextConfig: NextConfig = {
   // tus upload URLs live under /files/; don't 308 them to /files.
   skipTrailingSlashRedirect: true,
   async rewrites() {
-    if (process.env.NODE_ENV === 'production') return [];
+    if (process.env.NODE_ENV === 'production') {
+      return [];
+    }
     return [
       { source: '/files/', destination: `${TUSD_URL}/files/` },
       { source: '/files/:path*', destination: `${TUSD_URL}/files/:path*` },

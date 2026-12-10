@@ -81,7 +81,9 @@ export function PausePointsProvider({
     startTransition(async () => {
       change(optimistic);
       const result = await write();
-      if (!result.ok) setError(result.error);
+      if (!result.ok) {
+        setError(result.error);
+      }
     });
   };
 
@@ -90,18 +92,24 @@ export function PausePointsProvider({
     readOnly: !actions,
     error,
     add: (atMs) => {
-      if (!actions) return;
+      if (!actions) {
+        return;
+      }
       run(
         { type: 'add', pausePoint: { id: -Date.now(), atMs, pending: true } },
         () => actions.create(atMs)
       );
     },
     move: (id, atMs) => {
-      if (!actions) return;
+      if (!actions) {
+        return;
+      }
       run({ type: 'move', id, atMs }, () => actions.move(id, atMs));
     },
     remove: (id) => {
-      if (!actions) return;
+      if (!actions) {
+        return;
+      }
       run({ type: 'remove', id }, () => actions.remove(id));
     }
   };

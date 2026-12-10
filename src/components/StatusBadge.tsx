@@ -51,10 +51,13 @@ export function StatusBadge({
   const icon = queued ? faClock : ICONS[status];
 
   let label = LABELS[status];
-  if (queued) label = 'Queued…';
-  else if (status === 'PROCESSING' && phase) {
+  if (queued) {
+    label = 'Queued…';
+  } else if (status === 'PROCESSING' && phase) {
     label = PHASE_LABELS[phase];
-    if (progressPct !== null) label += ` ${Math.floor(progressPct)}%`;
+    if (progressPct !== null) {
+      label += ` ${Math.floor(progressPct)}%`;
+    }
   }
 
   return (

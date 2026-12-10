@@ -103,17 +103,25 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
             const note = String(formData.get('note') ?? '').trim();
             // Read the fields directly in case one was typed in but not committed.
             const submitted = readTiming(formData);
-            if (!submitted) return;
+            if (!submitted) {
+              return;
+            }
             const patch: AnnotationPatch = {};
-            if (note && note !== annotation.note) patch.note = note;
-            if (color !== annotation.color) patch.color = color;
+            if (note && note !== annotation.note) {
+              patch.note = note;
+            }
+            if (color !== annotation.color) {
+              patch.color = color;
+            }
             if (
               submitted.startMs !== annotation.startMs ||
               submitted.endMs !== annotation.endMs
             ) {
               Object.assign(patch, submitted);
             }
-            if (Object.keys(patch).length) update(annotation.id, patch);
+            if (Object.keys(patch).length) {
+              update(annotation.id, patch);
+            }
             previewColor(null);
             setEditing(false);
           }}

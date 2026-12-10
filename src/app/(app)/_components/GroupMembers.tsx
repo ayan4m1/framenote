@@ -28,14 +28,18 @@ export function GroupMembers({
     startTransition(async () => {
       const result = await write();
       setError(result.ok ? null : result.error);
-      if (result.ok) onSuccess?.();
+      if (result.ok) {
+        onSuccess?.();
+      }
     });
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const email = String(new FormData(form).get('email') ?? '');
-    if (!add) return;
+    if (!add) {
+      return;
+    }
     run(
       () => add(email),
       () => form.reset()

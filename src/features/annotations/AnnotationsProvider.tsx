@@ -86,7 +86,9 @@ export function AnnotationsProvider({
     startTransition(async () => {
       change(optimistic);
       const result = await write();
-      if (!result.ok) setError(result.error);
+      if (!result.ok) {
+        setError(result.error);
+      }
     });
   };
 
@@ -104,7 +106,9 @@ export function AnnotationsProvider({
     previewColor,
     error,
     saveDraft: (fields) => {
-      if (!actions || !draft) return;
+      if (!actions || !draft) {
+        return;
+      }
       const input = { ...draft, ...fields };
       setDraft(null);
       run(
@@ -116,12 +120,18 @@ export function AnnotationsProvider({
       );
     },
     update: (id, patch) => {
-      if (!actions) return;
+      if (!actions) {
+        return;
+      }
       run({ type: 'update', id, patch }, () => actions.update(id, patch));
     },
     remove: (id) => {
-      if (!actions) return;
-      if (selectedId === id) select(null);
+      if (!actions) {
+        return;
+      }
+      if (selectedId === id) {
+        select(null);
+      }
       run({ type: 'remove', id }, () => actions.remove(id));
     }
   };

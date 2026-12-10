@@ -33,7 +33,9 @@ async function GroupDetail({
   const user = await requireUser();
   const id = Number((await params).groupId);
   const group = Number.isSafeInteger(id) ? await getMyGroup(id, user.id) : null;
-  if (!group) notFound();
+  if (!group) {
+    notFound();
+  }
   // Members see the group read-only; only its owner manages it.
   const isOwner = group.ownerId === user.id;
 

@@ -155,10 +155,14 @@ function ClipRow({
             className="danger"
             disabled={pending}
             onClick={() => {
-              if (!confirm('Delete this clip and its share links?')) return;
+              if (!confirm('Delete this clip and its share links?')) {
+                return;
+              }
               startTransition(async () => {
                 const result = await remove();
-                if (!result.ok) setError(result.error);
+                if (!result.ok) {
+                  setError(result.error);
+                }
               });
             }}
           >

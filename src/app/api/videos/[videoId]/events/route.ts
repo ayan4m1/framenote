@@ -13,7 +13,9 @@ export async function GET(
   ctx: RouteContext<'/api/videos/[videoId]/events'>
 ) {
   const user = await getCurrentUser();
-  if (!user) return new Response('Unauthorized', { status: 401 });
+  if (!user) {
+    return new Response('Unauthorized', { status: 401 });
+  }
   const { videoId } = await ctx.params;
 
   // Clips seen rendering stay in the payload so their final status is sent.
@@ -36,13 +38,19 @@ export async function GET(
         }
       }
     });
-    if (!video) return null;
+    if (!video) {
+      return null;
+    }
     const { videoClips: clips, ...rest } = video;
-    for (const clip of clips) watched.add(clip.id);
+    for (const clip of clips) {
+      watched.add(clip.id);
+    }
     return { ...rest, clips };
   };
 
-  if (!(await readStatus())) return new Response('Not found', { status: 404 });
+  if (!(await readStatus())) {
+    return new Response('Not found', { status: 404 });
+  }
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -57,7 +65,9 @@ export async function GET(
         }
         const settled = video?.status === 'READY' || video?.status === 'FAILED';
         const rendering = video?.clips.some((c) => c.status === 'PROCESSING');
-        if (!video || (settled && !rendering)) break;
+        if (!video || (settled && !rendering)) {
+          break;
+        }
         await new Promise((resolve) => setTimeout(resolve, POLL_MS));
       }
       controller.close();

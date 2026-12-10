@@ -175,7 +175,9 @@ export function buildClipFilter(options: {
     .filter((ms) => ms >= startMs && ms <= endMs)
     .map(relative);
 
-  if (!annotations.length && !rescales.length && !pausesMs.length) return null;
+  if (!annotations.length && !rescales.length && !pausesMs.length) {
+    return null;
+  }
 
   const graph: string[] = [];
   let video = '[0:v]';
@@ -233,15 +235,23 @@ export function buildClipFilter(options: {
         : `setpts=(PTS-STARTPTS)/${s.factor}`,
       `fps=${frameRate}`
     ];
-    if (s.holdBefore) v.push(`tpad=start_mode=clone:start_duration=${holdSec}`);
-    if (s.holdAfter) v.push(`tpad=stop_mode=clone:stop_duration=${holdSec}`);
+    if (s.holdBefore) {
+      v.push(`tpad=start_mode=clone:start_duration=${holdSec}`);
+    }
+    if (s.holdAfter) {
+      v.push(`tpad=stop_mode=clone:stop_duration=${holdSec}`);
+    }
     graph.push(`${vIn}${v.join(',')}${vOut}`);
     outputs.push(vOut);
 
     if (hasAudio) {
       const a = [`atrim=${range}`, 'asetpts=PTS-STARTPTS', ...atempo(s.factor)];
-      if (s.holdBefore) a.push(`adelay=${PAUSE_HOLD_MS}:all=1`);
-      if (s.holdAfter) a.push(`apad=pad_dur=${holdSec}`);
+      if (s.holdBefore) {
+        a.push(`adelay=${PAUSE_HOLD_MS}:all=1`);
+      }
+      if (s.holdAfter) {
+        a.push(`apad=pad_dur=${holdSec}`);
+      }
       graph.push(`${aIn}${a.join(',')}${aOut}`);
       outputs.push(aOut);
     }

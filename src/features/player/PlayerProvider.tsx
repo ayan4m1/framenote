@@ -121,7 +121,9 @@ export function PlayerProvider({
       MAX_RATE,
       Math.max(MIN_RATE, factor * speedRef.current)
     );
-    if (video.playbackRate !== rate) video.playbackRate = rate;
+    if (video.playbackRate !== rate) {
+      video.playbackRate = rate;
+    }
   }, []);
   // Playback position at the previous frame; a pause point fires when it lies
   // in (lastMs, now]. Seeks and resumes reset it, so jumping over a point or
@@ -130,13 +132,17 @@ export function PlayerProvider({
 
   const sync = useCallback(() => {
     const video = videoRef.current;
-    if (video) setCurrentMs(Math.round(video.currentTime * 1000));
+    if (video) {
+      setCurrentMs(Math.round(video.currentTime * 1000));
+    }
   }, []);
 
   const seek = useCallback(
     (ms: number) => {
       const video = videoRef.current;
-      if (!video) return;
+      if (!video) {
+        return;
+      }
       video.currentTime = Math.max(0, ms) / 1000;
       lastMsRef.current = Math.max(0, Math.round(ms));
       applyRate(video, lastMsRef.current);
@@ -149,13 +155,17 @@ export function PlayerProvider({
   // Restore the viewer's volume; onVolumeChange then syncs it into state.
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return;
+    }
     try {
       const saved = JSON.parse(localStorage.getItem(VOLUME_KEY) ?? 'null');
       if (typeof saved?.volume === 'number') {
         video.volume = Math.min(1, Math.max(0, saved.volume));
       }
-      if (typeof saved?.muted === 'boolean') video.muted = saved.muted;
+      if (typeof saved?.muted === 'boolean') {
+        video.muted = saved.muted;
+      }
     } catch {
       // Storage unavailable or corrupt; keep the defaults.
     }
@@ -174,7 +184,9 @@ export function PlayerProvider({
   // timeupdate fires only ~4x/second; follow frames while playing so overlays
   // appear and disappear on time, and pause points stop playback on the frame.
   useEffect(() => {
-    if (paused) return;
+    if (paused) {
+      return;
+    }
     let frame = requestAnimationFrame(function tick() {
       const video = videoRef.current;
       if (video) {
@@ -235,7 +247,9 @@ export function PlayerProvider({
       seekBy: (ms) => seek(clampMs(positionMs() + ms)),
       stepFrames: (frames) => {
         const video = videoRef.current;
-        if (!video) return;
+        if (!video) {
+          return;
+        }
         video.pause();
         // Land mid-frame so rounding never shows the neighbouring frame.
         const index = Math.floor(video.currentTime * fps + 1e-3) + frames;
@@ -245,17 +259,25 @@ export function PlayerProvider({
         speedRef.current = next;
         setSpeedState(next);
         const video = videoRef.current;
-        if (video) applyRate(video, positionMs());
+        if (video) {
+          applyRate(video, positionMs());
+        }
       },
       setVolume: (next) => {
         const video = videoRef.current;
-        if (!video) return;
+        if (!video) {
+          return;
+        }
         video.volume = next;
-        if (next > 0) video.muted = false;
+        if (next > 0) {
+          video.muted = false;
+        }
       },
       toggleMute: () => {
         const video = videoRef.current;
-        if (video) video.muted = !video.muted;
+        if (video) {
+          video.muted = !video.muted;
+        }
       },
       setLoopPoint: (end) => {
         const ms = Math.round(positionMs());
@@ -276,7 +298,9 @@ export function PlayerProvider({
       handlers: {
         onLoadedMetadata: () => {
           const video = videoRef.current;
-          if (!video) return;
+          if (!video) {
+            return;
+          }
           const duration = Number.isFinite(video.duration)
             ? Math.round(video.duration * 1000)
             : durationMs;
@@ -285,7 +309,9 @@ export function PlayerProvider({
             deepLinkedRef.current = true;
             const t = new URLSearchParams(location.search).get('t');
             const ms = t === null ? null : parseTime(t);
-            if (ms !== null) seek(Math.min(ms, duration));
+            if (ms !== null) {
+              seek(Math.min(ms, duration));
+            }
           }
         },
         onPlay: () => {
@@ -305,7 +331,9 @@ export function PlayerProvider({
         onSeeked: sync,
         onVolumeChange: () => {
           const video = videoRef.current;
-          if (!video) return;
+          if (!video) {
+            return;
+          }
           setVolumeState(video.volume);
           setMuted(video.muted);
           try {
@@ -340,6 +368,8 @@ export function PlayerProvider({
 
 export function usePlayer() {
   const player = use(PlayerContext);
-  if (!player) throw new Error('usePlayer must be used within PlayerProvider');
+  if (!player) {
+    throw new Error('usePlayer must be used within PlayerProvider');
+  }
   return player;
 }

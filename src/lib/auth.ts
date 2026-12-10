@@ -16,7 +16,9 @@ export type CurrentUser = {
 // them behind <Suspense>.
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await getSession();
-  if (!session) return null;
+  if (!session) {
+    return null;
+  }
   return prisma.user.findUnique({
     where: { id: session.userId },
     select: { id: true, email: true, name: true, role: true }
@@ -25,13 +27,17 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  if (!user) {
+    redirect('/login');
+  }
   return user;
 }
 
 // Non-admins get a 404, so admin pages don't reveal that they exist.
 export async function requireAdmin(): Promise<CurrentUser> {
   const user = await requireUser();
-  if (user.role !== 'ADMIN') notFound();
+  if (user.role !== 'ADMIN') {
+    notFound();
+  }
   return user;
 }

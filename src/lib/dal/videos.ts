@@ -152,8 +152,12 @@ export async function getSharedVideo(token: string) {
       }
     }
   });
-  if (!link || link.revokedAt) return null;
-  if (link.expiresAt && link.expiresAt < new Date()) return null;
+  if (!link || link.revokedAt) {
+    return null;
+  }
+  if (link.expiresAt && link.expiresAt < new Date()) {
+    return null;
+  }
   return { ...link.video, clip: link.clip };
 }
 

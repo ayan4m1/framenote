@@ -62,7 +62,9 @@ export async function renderClip(clipId: string) {
     }
   });
   // Deleted before the job ran.
-  if (!clip) return;
+  if (!clip) {
+    return;
+  }
 
   const { videoId, video } = clip;
   const output = clipPath(videoId, clipId);
@@ -117,7 +119,9 @@ export async function renderClip(clipId: string) {
         storageUsed(tx, video.uploaderId),
         uploadLimits(tx, video.uploaderId)
       ]);
-      if (used + size > total) return 'full';
+      if (used + size > total) {
+        return 'full';
+      }
       const { count } = await tx.videoClip.updateMany({
         where: { id: clipId },
         data: { status: 'READY', error: null, durationMs, sizeBytes: size }
@@ -125,7 +129,9 @@ export async function renderClip(clipId: string) {
       return count ? 'ready' : 'deleted';
     });
 
-    if (result !== 'ready') await rm(output, { force: true });
+    if (result !== 'ready') {
+      await rm(output, { force: true });
+    }
     if (result === 'full') {
       await markFailed(
         clipId,

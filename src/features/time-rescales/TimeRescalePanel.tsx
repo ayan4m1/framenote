@@ -16,7 +16,9 @@ export function TimeRescalePanel() {
   const { seek, pause } = usePlayer();
   const { timeRescales, readOnly, error, remove } = useTimeRescales();
 
-  if (readOnly && timeRescales.length === 0) return null;
+  if (readOnly && timeRescales.length === 0) {
+    return null;
+  }
 
   const heading = (
     <>

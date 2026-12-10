@@ -12,14 +12,18 @@ type Timing = Pick<Annotation, 'startMs' | 'endMs'>;
 export function readTiming(formData: FormData): Timing | null {
   const startMs = parseTime(String(formData.get('start') ?? ''));
   const durationMs = parseTime(String(formData.get('duration') ?? ''));
-  if (startMs === null || durationMs === null) return null;
+  if (startMs === null || durationMs === null) {
+    return null;
+  }
   return { startMs, endMs: durationMs ? startMs + durationMs : null };
 }
 
 // onSubmit guard: a form action resets the form, which would lose the note
 // over a typo in a time field, so don't submit until the times parse.
 export function preventInvalidTiming(event: FormEvent<HTMLFormElement>) {
-  if (!readTiming(new FormData(event.currentTarget))) event.preventDefault();
+  if (!readTiming(new FormData(event.currentTarget))) {
+    event.preventDefault();
+  }
 }
 
 // Start and duration as hh:mm:ss.fff text. Changing the start keeps the
@@ -78,9 +82,13 @@ function TimeField({
 
   const commit = () => {
     const value = parseTime(text);
-    if (value === null) return;
+    if (value === null) {
+      return;
+    }
     setEdit(null);
-    if (value !== ms) onCommit(value);
+    if (value !== ms) {
+      onCommit(value);
+    }
   };
 
   return (

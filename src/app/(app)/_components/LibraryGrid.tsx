@@ -42,7 +42,9 @@ export function LibraryGrid({
   function toggle(id: string) {
     setPicked((current) => {
       const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
+      if (!next.delete(id)) {
+        next.add(id);
+      }
       return next;
     });
   }
@@ -51,15 +53,20 @@ export function LibraryGrid({
     setError(null);
     startTransition(async () => {
       const result = await action();
-      if (result.ok) after?.();
-      else setError(result.error);
+      if (result.ok) {
+        after?.();
+      } else {
+        setError(result.error);
+      }
     });
   }
 
   function remove() {
     const count = selected.length;
     const noun = count === 1 ? 'this video' : `these ${count} videos`;
-    if (!confirm(`Delete ${noun} and all of their annotations?`)) return;
+    if (!confirm(`Delete ${noun} and all of their annotations?`)) {
+      return;
+    }
     run(
       () => actions.remove(ids),
       () => setPicked(new Set())
@@ -90,7 +97,9 @@ export function LibraryGrid({
             onSubmit={(e) => {
               e.preventDefault();
               const name = tagName.trim();
-              if (!name) return;
+              if (!name) {
+                return;
+              }
               run(
                 () => actions.tag(ids, name),
                 () => setTagName('')
@@ -121,7 +130,9 @@ export function LibraryGrid({
               disabled={pending}
               onChange={(e) => {
                 const tagId = Number(e.currentTarget.value);
-                if (tagId) run(() => actions.untag(ids, tagId));
+                if (tagId) {
+                  run(() => actions.untag(ids, tagId));
+                }
               }}
             >
               <option value="">Remove tag…</option>

@@ -47,7 +47,9 @@ export function Uploader({ maxSize }: { maxSize: number }) {
           multiple
           hidden
           onChange={(event) => {
-            if (event.target.files) add(event.target.files);
+            if (event.target.files) {
+              add(event.target.files);
+            }
             event.target.value = '';
           }}
         />

@@ -47,9 +47,14 @@ export function LimitGroupForm({
         maxTotalUploadSizeMb: fromMb(data.get('maxTotalUploadSizeMb'))
       });
       setError(result.ok ? null : result.error);
-      if (!result.ok) return;
-      if (group) setSaved(true);
-      else form.reset();
+      if (!result.ok) {
+        return;
+      }
+      if (group) {
+        setSaved(true);
+      } else {
+        form.reset();
+      }
     });
   }
 

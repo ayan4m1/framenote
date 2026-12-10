@@ -59,7 +59,9 @@ async function VideoDetail({
   const { videoId } = await params;
   const user = await requireUser();
   const video = await getVideo(videoId, user.id);
-  if (!video) notFound();
+  if (!video) {
+    notFound();
+  }
   // Group members can edit too; deleting and choosing groups stay with the
   // uploader, whose tags apply.
   const isUploader = video.uploaderId === user.id;

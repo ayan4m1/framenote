@@ -18,7 +18,9 @@ export async function deleteSelectedVideos(
 ): Promise<ActionResult> {
   const user = await requireUser();
   const parsed = videoIds.safeParse(ids);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   await deleteVideos(user.id, parsed.data);
   refresh();
@@ -31,9 +33,13 @@ export async function tagSelectedVideos(
 ): Promise<ActionResult> {
   const user = await requireUser();
   const parsedIds = videoIds.safeParse(ids);
-  if (!parsedIds.success) return invalid(parsedIds.error);
+  if (!parsedIds.success) {
+    return invalid(parsedIds.error);
+  }
   const parsedName = tagName.safeParse(name);
-  if (!parsedName.success) return invalid(parsedName.error);
+  if (!parsedName.success) {
+    return invalid(parsedName.error);
+  }
 
   await tagVideos(user.id, parsedIds.data, parsedName.data);
   refresh();
@@ -46,9 +52,13 @@ export async function untagSelectedVideos(
 ): Promise<ActionResult> {
   const user = await requireUser();
   const parsedIds = videoIds.safeParse(ids);
-  if (!parsedIds.success) return invalid(parsedIds.error);
+  if (!parsedIds.success) {
+    return invalid(parsedIds.error);
+  }
   const parsedTag = tagId.safeParse(tag);
-  if (!parsedTag.success) return invalid(parsedTag.error);
+  if (!parsedTag.success) {
+    return invalid(parsedTag.error);
+  }
 
   await untagVideos(user.id, parsedIds.data, parsedTag.data);
   refresh();

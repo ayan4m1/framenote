@@ -38,7 +38,9 @@ async function preCreate({ Upload, HTTPRequest }: HookRequest['Event']) {
     '; '
   );
   const session = sessionFromCookieHeader(cookie);
-  if (!session) return reject(401, 'Not signed in');
+  if (!session) {
+    return reject(401, 'Not signed in');
+  }
 
   const filetype = Upload.MetaData.filetype ?? '';
   if (!filetype.startsWith('video/')) {
@@ -46,7 +48,9 @@ async function preCreate({ Upload, HTTPRequest }: HookRequest['Event']) {
   }
 
   // The quota check needs the final size up front.
-  if (Upload.SizeIsDeferred) return reject(411, 'Upload size is required');
+  if (Upload.SizeIsDeferred) {
+    return reject(411, 'Upload size is required');
+  }
 
   // tusd's -max-size is only a ceiling; group overrides may set a lower one.
   const { perFile, total: limit } = await getUploadLimits(session.userId);
@@ -57,7 +61,9 @@ async function preCreate({ Upload, HTTPRequest }: HookRequest['Event']) {
   const video = await prisma.$transaction(async (tx) => {
     await lockUser(tx, session.userId);
     const used = await storageUsed(tx, session.userId);
-    if (used + Upload.Size > limit) return null;
+    if (used + Upload.Size > limit) {
+      return null;
+    }
     return tx.video.create({
       data: {
         title: Upload.MetaData.filename?.trim() || 'Untitled video',
@@ -84,7 +90,9 @@ async function postFinish({ Upload }: HookRequest['Event']) {
     where: { id: Upload.ID, status: 'UPLOADING' },
     data: { status: 'PROCESSING' }
   });
-  if (count > 0) await enqueueProcessVideo({ videoId: Upload.ID });
+  if (count > 0) {
+    await enqueueProcessVideo({ videoId: Upload.ID });
+  }
   return {} satisfies HookResponse;
 }
 

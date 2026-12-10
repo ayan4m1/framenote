@@ -21,11 +21,15 @@ export function DeleteVideoButton({
         className="danger"
         disabled={pending}
         onClick={() => {
-          if (!confirm('Delete this video and all of its annotations?')) return;
+          if (!confirm('Delete this video and all of its annotations?')) {
+            return;
+          }
           startTransition(async () => {
             // Redirects to the library on success.
             const result = await action();
-            if (!result.ok) setError(result.error);
+            if (!result.ok) {
+              setError(result.error);
+            }
           });
         }}
       >

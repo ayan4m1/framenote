@@ -20,7 +20,9 @@ export type SendPasswordResetJob = { to: string; url: string };
 
 export function createBoss(options: { maintenance: boolean }) {
   const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error('DATABASE_URL is not set');
+  if (!connectionString) {
+    throw new Error('DATABASE_URL is not set');
+  }
   // Only the worker runs pg-boss maintenance; the web app just sends jobs.
   return new PgBoss({
     connectionString,

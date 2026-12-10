@@ -44,12 +44,16 @@ export async function updateGroup(
   groupId: number,
   input: UserGroupInput
 ): Promise<ActionResult> {
-  if (!(await requireOwner(groupId))) return notOwner;
+  if (!(await requireOwner(groupId))) {
+    return notOwner;
+  }
   return renameUserGroup(groupId, input);
 }
 
 export async function deleteGroup(groupId: number): Promise<ActionResult> {
-  if (!(await requireOwner(groupId))) return notOwner;
+  if (!(await requireOwner(groupId))) {
+    return notOwner;
+  }
   await deleteUserGroup(groupId);
   redirect('/groups');
 }
@@ -59,7 +63,9 @@ export async function addGroupMember(
   email: unknown
 ): Promise<ActionResult> {
   const ownerId = await requireOwner(groupId);
-  if (!ownerId) return notOwner;
+  if (!ownerId) {
+    return notOwner;
+  }
   const attempt = await hit(`group-member:user:${ownerId}`, ADD_MEMBER_LIMIT);
   if (!attempt.allowed) {
     return { ok: false, error: tooManyAttempts([attempt], 'add member') };
@@ -72,7 +78,9 @@ export async function removeGroupMember(
   userId: number
 ): Promise<ActionResult> {
   const ownerId = await requireOwner(groupId);
-  if (!ownerId) return notOwner;
+  if (!ownerId) {
+    return notOwner;
+  }
   if (userId === ownerId) {
     return { ok: false, error: 'You can’t remove yourself from your group.' };
   }

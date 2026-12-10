@@ -36,7 +36,9 @@ export async function deleteVideos(uploaderId: number, ids: string[]) {
   // Files live on the worker's volumes, so the worker removes them.
   // Annotations, pause points, time scaling, clips, tags and share links
   // cascade.
-  for (const videoId of owned) await enqueueDeleteMedia({ videoId });
+  for (const videoId of owned) {
+    await enqueueDeleteMedia({ videoId });
+  }
   await prisma.video.deleteMany({ where: { id: { in: owned } } });
   return owned.length;
 }
@@ -95,6 +97,8 @@ export async function retryProcessing(uploaderId: number, videoId: string) {
       phaseStartedAt: null
     }
   });
-  if (count) await enqueueProcessVideo({ videoId });
+  if (count) {
+    await enqueueProcessVideo({ videoId });
+  }
   return count > 0;
 }

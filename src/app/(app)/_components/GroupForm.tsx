@@ -27,9 +27,14 @@ export function GroupForm({
     startTransition(async () => {
       const result = await save({ name: String(data.get('name') ?? '') });
       setError(result.ok ? null : result.error);
-      if (!result.ok) return;
-      if (group) setSaved(true);
-      else form.reset();
+      if (!result.ok) {
+        return;
+      }
+      if (group) {
+        setSaved(true);
+      } else {
+        form.reset();
+      }
     });
   }
 

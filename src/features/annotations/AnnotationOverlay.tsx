@@ -77,21 +77,29 @@ export function AnnotationOverlay() {
       className={styles.overlay}
       data-readonly={readOnly || undefined}
       onPointerDown={(event) => {
-        if (event.button !== 0) return;
+        if (event.button !== 0) {
+          return;
+        }
         const { x, y } = pointAt(event);
         event.currentTarget.setPointerCapture(event.pointerId);
         setDrag({ x0: x, y0: y, x1: x, y1: y, startMs: currentMs });
       }}
       onPointerMove={(event) => {
-        if (!drag || readOnly) return;
+        if (!drag || readOnly) {
+          return;
+        }
         const { x, y } = pointAt(event);
         const next = { ...drag, x1: x, y1: y };
         const { width, height } = toRect(next);
-        if (width > MIN_BOX || height > MIN_BOX) pause();
+        if (width > MIN_BOX || height > MIN_BOX) {
+          pause();
+        }
         setDrag(next);
       }}
       onPointerUp={() => {
-        if (!drag) return;
+        if (!drag) {
+          return;
+        }
         const rect = toRect(drag);
         setDrag(null);
         if (readOnly || rect.width < MIN_BOX || rect.height < MIN_BOX) {

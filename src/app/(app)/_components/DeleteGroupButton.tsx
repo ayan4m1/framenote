@@ -27,11 +27,15 @@ export function DeleteGroupButton({
         className="danger"
         disabled={pending}
         onClick={() => {
-          if (!confirm(`Delete this ${noun}? ${consequence}`)) return;
+          if (!confirm(`Delete this ${noun}? ${consequence}`)) {
+            return;
+          }
           startTransition(async () => {
             // Redirects to the list page on success.
             const result = await action();
-            if (!result.ok) setError(result.error);
+            if (!result.ok) {
+              setError(result.error);
+            }
           });
         }}
       >

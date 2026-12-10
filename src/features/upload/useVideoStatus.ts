@@ -38,7 +38,9 @@ export function useVideoStatus(
   });
 
   useEffect(() => {
-    if (isSettled(initial)) return;
+    if (isSettled(initial)) {
+      return;
+    }
 
     const source = new EventSource(`/api/videos/${videoId}/events`);
     source.onmessage = (message) => {

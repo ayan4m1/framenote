@@ -36,7 +36,9 @@ export function NewUserForm({
         field('role') as UserRole
       );
       setError(result.ok ? null : result.error);
-      if (result.ok) form.reset();
+      if (result.ok) {
+        form.reset();
+      }
     });
   }
 

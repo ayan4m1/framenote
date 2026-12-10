@@ -16,8 +16,10 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-<!-- BEGIN:prettier -->
+<!-- BEGIN:formatting -->
 
 If prettier auto-fixes a whitespace or formatting issue, do not revert the change - the prettier binary knows best.
 
-<!-- END:prettier -->
+Do not use inline/braceless if statements.
+
+<!-- END:formatting -->

@@ -43,7 +43,9 @@ export function ProcessingState({
   // Re-render every few seconds so the ETA counts down between events.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (status !== 'PROCESSING') return;
+    if (status !== 'PROCESSING') {
+      return;
+    }
     const timer = setInterval(() => setNow(Date.now()), 5000);
     return () => clearInterval(timer);
   }, [status]);
@@ -84,7 +86,9 @@ export function ProcessingState({
                 startTransition(async () => {
                   setRetryError(null);
                   const result = await retry();
-                  if (!result.ok) setRetryError(result.error);
+                  if (!result.ok) {
+                    setRetryError(result.error);
+                  }
                 })
               }
             >

@@ -52,9 +52,13 @@ export async function renameVideo(
   videoId: string,
   title: unknown
 ): Promise<ActionResult> {
-  if (!(await authorize(videoId))) return notFound;
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
   const parsed = videoTitle.safeParse(title);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   await prisma.video.update({
     where: { id: videoId },
@@ -69,10 +73,14 @@ export async function createAnnotation(
   input: unknown
 ): Promise<ActionResult> {
   const access = await authorize(videoId);
-  if (!access) return notFound;
+  if (!access) {
+    return notFound;
+  }
   const { user } = access;
   const parsed = annotationInput.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   await prisma.videoAnnotation.create({
     data: { ...parsed.data, videoId, createdById: user.id }
@@ -86,9 +94,13 @@ export async function updateAnnotation(
   id: number,
   patch: unknown
 ): Promise<ActionResult> {
-  if (!(await authorize(videoId))) return notFound;
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
   const parsed = annotationPatch.safeParse(patch);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   const { count } = await prisma.videoAnnotation.updateMany({
     where: { id, videoId },
@@ -102,7 +114,9 @@ export async function deleteAnnotation(
   videoId: string,
   id: number
 ): Promise<ActionResult> {
-  if (!(await authorize(videoId))) return notFound;
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
   await prisma.videoAnnotation.deleteMany({ where: { id, videoId } });
   refresh();
   return { ok: true };
@@ -113,10 +127,14 @@ export async function createPausePoint(
   atMs: unknown
 ): Promise<ActionResult> {
   const access = await authorize(videoId);
-  if (!access) return notFound;
+  if (!access) {
+    return notFound;
+  }
   const { user } = access;
   const parsed = pausePointMs.safeParse(atMs);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   const video = await prisma.video.findUnique({
     where: { id: videoId },
@@ -140,9 +158,13 @@ export async function movePausePoint(
   id: number,
   atMs: unknown
 ): Promise<ActionResult> {
-  if (!(await authorize(videoId))) return notFound;
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
   const parsed = pausePointMs.safeParse(atMs);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   const video = await prisma.video.findUnique({
     where: { id: videoId },
@@ -175,7 +197,9 @@ export async function deletePausePoint(
   videoId: string,
   id: number
 ): Promise<ActionResult> {
-  if (!(await authorize(videoId))) return notFound;
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
   await prisma.videoPausePoint.deleteMany({ where: { id, videoId } });
   refresh();
   return { ok: true };
@@ -186,10 +210,14 @@ export async function createTimeRescale(
   input: unknown
 ): Promise<ActionResult> {
   const access = await authorize(videoId);
-  if (!access) return notFound;
+  if (!access) {
+    return notFound;
+  }
   const { user } = access;
   const parsed = timeRescaleInput.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
   const { startMs, endMs, factor } = parsed.data;
 
   const video = await prisma.video.findUnique({
@@ -220,7 +248,9 @@ export async function deleteTimeRescale(
   videoId: string,
   id: number
 ): Promise<ActionResult> {
-  if (!(await authorize(videoId))) return notFound;
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
   await prisma.videoTimeRescale.deleteMany({ where: { id, videoId } });
   refresh();
   return { ok: true };
@@ -240,17 +270,23 @@ async function createLink(
   expiry: unknown
 ): Promise<ActionResult> {
   const access = await authorize(videoId);
-  if (!access) return notFound;
+  if (!access) {
+    return notFound;
+  }
   const { user } = access;
   const parsed = shareLinkExpiry.safeParse(expiry);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   if (clipId !== null) {
     const clip = await prisma.videoClip.findFirst({
       where: { id: clipId, videoId },
       select: { id: true }
     });
-    if (!clip) return { ok: false, error: 'Clip not found.' };
+    if (!clip) {
+      return { ok: false, error: 'Clip not found.' };
+    }
   }
 
   const days = EXPIRY_DAYS[parsed.data];
@@ -286,7 +322,9 @@ export async function revokeShareLink(
   videoId: string,
   id: number
 ): Promise<ActionResult> {
-  if (!(await authorize(videoId))) return notFound;
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
   await prisma.shareLink.updateMany({
     where: { id, videoId, revokedAt: null },
     data: { revokedAt: new Date() }
@@ -300,10 +338,14 @@ export async function createClip(
   input: unknown
 ): Promise<ActionResult> {
   const access = await authorize(videoId);
-  if (!access) return notFound;
+  if (!access) {
+    return notFound;
+  }
   const { user, uploaderId } = access;
   const parsed = clipInput.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
   const { startMs, endMs, options } = parsed.data;
 
   const video = await prisma.video.findUnique({
@@ -347,25 +389,33 @@ export async function deleteClip(
   videoId: string,
   clipId: string
 ): Promise<ActionResult> {
-  if (!(await authorize(videoId))) return notFound;
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
   // The clip's share links cascade.
   const { count } = await prisma.videoClip.deleteMany({
     where: { id: clipId, videoId }
   });
-  if (count) await enqueueDeleteMedia({ videoId, clipId });
+  if (count) {
+    await enqueueDeleteMedia({ videoId, clipId });
+  }
   refresh();
   return { ok: true };
 }
 
 export async function deleteVideo(videoId: string): Promise<ActionResult> {
   const user = await requireUser();
-  if (!(await deleteVideos(user.id, [videoId]))) return notFound;
+  if (!(await deleteVideos(user.id, [videoId]))) {
+    return notFound;
+  }
   redirect('/');
 }
 
 export async function retryProcessing(videoId: string): Promise<ActionResult> {
   const access = await authorize(videoId);
-  if (!access) return notFound;
+  if (!access) {
+    return notFound;
+  }
   if (!(await requeue(access.uploaderId, videoId))) {
     return { ok: false, error: 'Only failed videos can be retried.' };
   }
@@ -378,9 +428,13 @@ export async function addTag(
   name: unknown
 ): Promise<ActionResult> {
   const access = await authorize(videoId);
-  if (!access) return notFound;
+  if (!access) {
+    return notFound;
+  }
   const parsed = tagName.safeParse(name);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   // Tags organize the uploader's library, so editors use the uploader's.
   await tagVideos(access.uploaderId, [videoId], parsed.data);
@@ -393,9 +447,13 @@ export async function removeTag(
   tag: unknown
 ): Promise<ActionResult> {
   const access = await authorize(videoId);
-  if (!access) return notFound;
+  if (!access) {
+    return notFound;
+  }
   const parsed = tagId.safeParse(tag);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
 
   await untagVideos(access.uploaderId, [videoId], parsed.data);
   refresh();
@@ -411,19 +469,25 @@ export async function setEditorGroup(
 ): Promise<ActionResult> {
   const user = await requireUser();
   const parsed = groupId.safeParse(group);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
   const video = await prisma.video.findFirst({
     where: { id: videoId, uploaderId: user.id },
     select: { id: true }
   });
-  if (!video) return notFound;
+  if (!video) {
+    return notFound;
+  }
 
   if (granted) {
     const allowed = await prisma.userGroup.findFirst({
       where: { id: parsed.data, ...grantableGroupsWhere(user) },
       select: { id: true }
     });
-    if (!allowed) return { ok: false, error: 'Group not found.' };
+    if (!allowed) {
+      return { ok: false, error: 'Group not found.' };
+    }
   }
 
   const ref = { id: parsed.data };

@@ -14,7 +14,9 @@ export function TagChips({
   onRemove?: (tag: TagChip) => void;
   disabled?: boolean;
 }) {
-  if (tags.length === 0) return null;
+  if (tags.length === 0) {
+    return null;
+  }
   return (
     <ul className={styles.chips}>
       {tags.map((tag) => (

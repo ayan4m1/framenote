@@ -39,7 +39,9 @@ export function UserRow({
     startTransition(async () => {
       const result = await write();
       setError(result.ok ? null : result.error);
-      if (result.ok) onSuccess?.();
+      if (result.ok) {
+        onSuccess?.();
+      }
     });
   };
 
@@ -67,8 +69,9 @@ export function UserRow({
       !confirm(
         `Delete ${user.email}? Their ${videos} and everything on them will be deleted too. This can’t be undone.`
       )
-    )
+    ) {
       return;
+    }
     run(remove);
   }
 

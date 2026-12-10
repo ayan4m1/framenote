@@ -35,7 +35,9 @@ async function GroupDetail({
   await requireAdmin();
   const id = Number((await params).groupId);
   const group = Number.isSafeInteger(id) ? await getGroup(id) : null;
-  if (!group) notFound();
+  if (!group) {
+    notFound();
+  }
 
   return (
     <>

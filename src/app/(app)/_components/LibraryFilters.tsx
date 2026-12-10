@@ -45,7 +45,9 @@ export function LibraryFilters({ tags }: { tags: TagSummary[] }) {
   const cleared = new URLSearchParams();
   for (const key of ['view', 'sort']) {
     const value = params.get(key);
-    if (value) cleared.set(key, value);
+    if (value) {
+      cleared.set(key, value);
+    }
   }
 
   function update(mutate: (next: URLSearchParams) => void) {
@@ -78,7 +80,9 @@ export function LibraryFilters({ tags }: { tags: TagSummary[] }) {
       : [...selectedTags, id];
     update((search) => {
       search.delete('tag');
-      for (const tag of next) search.append('tag', tag);
+      for (const tag of next) {
+        search.append('tag', tag);
+      }
     });
   }
 

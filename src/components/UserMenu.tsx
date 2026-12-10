@@ -7,7 +7,9 @@ import styles from './UserMenu.module.css';
 
 export async function UserMenu() {
   const user = await getCurrentUser();
-  if (!user) return null;
+  if (!user) {
+    return null;
+  }
 
   return (
     <div className={styles.menu}>

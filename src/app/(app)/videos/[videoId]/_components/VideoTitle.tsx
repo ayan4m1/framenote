@@ -22,12 +22,16 @@ export function VideoTitle({
   function save(value: string) {
     setEditing(false);
     const next = value.trim();
-    if (!next || next === optimisticTitle) return;
+    if (!next || next === optimisticTitle) {
+      return;
+    }
     setError(null);
     startTransition(async () => {
       setOptimisticTitle(next);
       const result = await rename(next);
-      if (!result.ok) setError(result.error);
+      if (!result.ok) {
+        setError(result.error);
+      }
     });
   }
 
@@ -43,7 +47,9 @@ export function VideoTitle({
           onFocus={(e) => e.currentTarget.select()}
           onBlur={(e) => save(e.currentTarget.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur();
+            if (e.key === 'Enter') {
+              e.currentTarget.blur();
+            }
             if (e.key === 'Escape') {
               // Restore the old title so the blur that follows is a no-op.
               e.currentTarget.value = optimisticTitle;

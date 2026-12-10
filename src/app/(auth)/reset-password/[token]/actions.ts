@@ -22,7 +22,9 @@ export async function submitPasswordReset(
   // Tokens are 256 random bits and are checked before any bcrypt work, so
   // guessing them needs no rate limit.
   const result = await resetPassword(field('token'), password);
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) {
+    return { error: result.error };
+  }
 
   await setSession(result.userId);
   redirect('/');

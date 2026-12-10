@@ -38,12 +38,16 @@ async function SharedVideo({
 }) {
   const { token } = await params;
   const video = await getSharedVideo(token);
-  if (!video || video.status !== 'READY') notFound();
+  if (!video || video.status !== 'READY') {
+    notFound();
+  }
 
   // A clip link shows just the rendered clip; annotations are burned in.
   if (video.clip) {
     const { clip } = video;
-    if (clip.status !== 'READY') notFound();
+    if (clip.status !== 'READY') {
+      notFound();
+    }
     const range = `${formatMs(clip.startMs)}–${formatMs(clip.endMs)}`;
     const src = clipUrl(video.id, clip.id);
     return (

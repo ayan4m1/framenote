@@ -16,7 +16,9 @@ function hashToken(token: string) {
 // one. Returns null when there is no such account.
 export async function createPasswordResetToken(email: string) {
   const parsed = emailInput.safeParse(email);
-  if (!parsed.success) return null;
+  if (!parsed.success) {
+    return null;
+  }
 
   const token = randomBytes(32).toString('base64url');
   const { count } = await prisma.user.updateMany({
@@ -58,7 +60,9 @@ export async function resetPassword(
     where: validTokenWhere(token),
     select: { id: true }
   });
-  if (!user) return { ok: false, error: INVALID_TOKEN };
+  if (!user) {
+    return { ok: false, error: INVALID_TOKEN };
+  }
 
   const parsed = passwordInput.safeParse(password);
   if (!parsed.success) {
@@ -78,6 +82,8 @@ export async function resetPassword(
       passwordResetExpiresAt: null
     }
   });
-  if (count === 0) return { ok: false, error: INVALID_TOKEN };
+  if (count === 0) {
+    return { ok: false, error: INVALID_TOKEN };
+  }
   return { ok: true, userId: user.id };
 }

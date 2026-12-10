@@ -31,7 +31,9 @@ function createProgressReporter(videoId: string) {
   ) {
     const changed = next !== phase;
     const now = Date.now();
-    if (!changed && !force && now - lastWrite < PROGRESS_INTERVAL_MS) return;
+    if (!changed && !force && now - lastWrite < PROGRESS_INTERVAL_MS) {
+      return;
+    }
     phase = next;
     lastWrite = now;
     const progressPct = pct === null ? null : Math.min(Math.max(pct, 0), 99.9);
@@ -93,7 +95,9 @@ export async function processVideo(videoId: string) {
 
   try {
     const source = await probe(input);
-    if (!source.hasVideo) throw new Error('The file has no video stream.');
+    if (!source.hasVideo) {
+      throw new Error('The file has no video stream.');
+    }
 
     report('HASHING', 0);
     const hash = await sha256(input, (pct) => report('HASHING', pct));
@@ -109,8 +113,9 @@ export async function processVideo(videoId: string) {
     // Without a duration there's nothing to measure progress against.
     report('TRANSCODING', source.durationMs ? 0 : null);
     await transcode(input, partial, (outTimeMs) => {
-      if (source.durationMs)
+      if (source.durationMs) {
         report('TRANSCODING', (outTimeMs / source.durationMs) * 100);
+      }
     });
     await rename(partial, video);
 

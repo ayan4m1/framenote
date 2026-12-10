@@ -36,7 +36,9 @@ async function LimitGroupDetail({
   await requireAdmin();
   const id = Number((await params).limitGroupId);
   const group = Number.isSafeInteger(id) ? await getLimitGroup(id) : null;
-  if (!group) notFound();
+  if (!group) {
+    notFound();
+  }
 
   return (
     <>
