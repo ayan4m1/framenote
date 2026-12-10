@@ -6,9 +6,11 @@ import { redirect } from 'next/navigation';
 import type { ActionResult } from '@/lib/action-result';
 import { requireUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { enqueueDeleteMedia } from '@/lib/queue';
+import { enqueueDeleteMedia, enqueueRenderClip } from '@/lib/queue';
+import { storageUsed, uploadLimits } from '@/lib/storage';
 import {
   annotationInput,
+  clipInput,
   annotationPatch,
   pausePointMs,
   shareLinkExpiry,
@@ -216,8 +218,10 @@ const EXPIRY_DAYS: Record<ShareLinkExpiry, number | null> = {
   '30d': 30
 };
 
-export async function createShareLink(
+// Shares the whole video, or only clipId's clip.
+async function createLink(
   videoId: string,
+  clipId: string | null,
   expiry: unknown
 ): Promise<ActionResult> {
   const user = await authorize(videoId);
@@ -225,17 +229,41 @@ export async function createShareLink(
   const parsed = shareLinkExpiry.safeParse(expiry);
   if (!parsed.success) return invalid(parsed.error);
 
+  if (clipId !== null) {
+    const clip = await prisma.videoClip.findFirst({
+      where: { id: clipId, videoId },
+      select: { id: true }
+    });
+    if (!clip) return { ok: false, error: 'Clip not found.' };
+  }
+
   const days = EXPIRY_DAYS[parsed.data];
   await prisma.shareLink.create({
     data: {
       token: randomBytes(24).toString('base64url'),
       videoId,
+      clipId,
       createdById: user.id,
       expiresAt: days ? new Date(Date.now() + days * 86_400_000) : null
     }
   });
   refresh();
   return { ok: true };
+}
+
+export async function createShareLink(
+  videoId: string,
+  expiry: unknown
+): Promise<ActionResult> {
+  return createLink(videoId, null, expiry);
+}
+
+export async function createClipShareLink(
+  videoId: string,
+  clipId: string,
+  expiry: unknown
+): Promise<ActionResult> {
+  return createLink(videoId, clipId, expiry);
 }
 
 export async function revokeShareLink(
@@ -247,6 +275,63 @@ export async function revokeShareLink(
     where: { id, videoId, revokedAt: null },
     data: { revokedAt: new Date() }
   });
+  refresh();
+  return { ok: true };
+}
+
+export async function createClip(
+  videoId: string,
+  input: unknown
+): Promise<ActionResult> {
+  const user = await authorize(videoId);
+  if (!user) return notFound;
+  const parsed = clipInput.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  const { startMs, endMs, options } = parsed.data;
+
+  const video = await prisma.video.findUnique({
+    where: { id: videoId },
+    select: { status: true, durationMs: true }
+  });
+  if (video?.status !== 'READY') {
+    return { ok: false, error: 'The video is still processing.' };
+  }
+  if (video.durationMs != null && endMs > video.durationMs) {
+    return { ok: false, error: 'The clip runs past the end of the video.' };
+  }
+
+  // The clip's size is only known once rendered, when the worker checks it
+  // against the quota; this just refuses when there's no room at all.
+  const [used, { total }] = await Promise.all([
+    storageUsed(prisma, user.id),
+    uploadLimits(prisma, user.id)
+  ]);
+  if (used >= total) {
+    return {
+      ok: false,
+      error: 'Your storage is full. Delete some videos or clips first.'
+    };
+  }
+
+  const clip = await prisma.videoClip.create({
+    data: { videoId, startMs, endMs, options, createdById: user.id },
+    select: { id: true }
+  });
+  await enqueueRenderClip({ clipId: clip.id });
+  refresh();
+  return { ok: true };
+}
+
+export async function deleteClip(
+  videoId: string,
+  clipId: string
+): Promise<ActionResult> {
+  if (!(await authorize(videoId))) return notFound;
+  // The clip's share links cascade.
+  const { count } = await prisma.videoClip.deleteMany({
+    where: { id: clipId, videoId }
+  });
+  if (count) await enqueueDeleteMedia({ videoId, clipId });
   refresh();
   return { ok: true };
 }

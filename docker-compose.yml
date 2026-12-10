@@ -5,13 +5,14 @@ x-app-env: &app-env
   DATABASE_URL: postgres://framenote:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/framenote
   MEDIA_DIR: /srv/media
   UPLOAD_DIR: /srv/uploads
+  # Quotas: checked by web on upload and by the worker after rendering a clip.
+  MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env}
+  UPLOAD_SIZE_CAP: ${UPLOAD_SIZE_CAP:-} # bytes; empty = MAX_UPLOAD_SIZE
+  MAX_USER_UPLOAD_SIZE: ${MAX_USER_UPLOAD_SIZE:-2000000000} # bytes; 2 GB
 
 x-web-env: &web-env
   PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
   SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
-  MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env}
-  UPLOAD_SIZE_CAP: ${UPLOAD_SIZE_CAP:-} # bytes; empty = MAX_UPLOAD_SIZE
-  MAX_USER_UPLOAD_SIZE: ${MAX_USER_UPLOAD_SIZE:-2000000000} # bytes; 2 GB
   SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
 
 x-worker-env: &worker-env

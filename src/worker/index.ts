@@ -4,12 +4,14 @@ import {
   QUEUES,
   type DeleteMediaJob,
   type ProcessVideoJob,
+  type RenderClipJob,
   type SendPasswordResetJob
 } from '@/lib/jobs';
 import { prisma } from '@/lib/prisma';
 import { pruneRateLimits } from '@/lib/rate-limit';
 import { deleteMedia } from './jobs/deleteMedia';
 import { processVideo } from './jobs/processVideo';
+import { renderClip } from './jobs/renderClip';
 import { sendPasswordReset } from './jobs/sendPasswordReset';
 
 const boss = createBoss({ maintenance: true });
@@ -22,8 +24,12 @@ await boss.work<ProcessVideoJob>(QUEUES.processVideo, async (jobs) => {
   for (const job of jobs) await processVideo(job.data.videoId);
 });
 
+await boss.work<RenderClipJob>(QUEUES.renderClip, async (jobs) => {
+  for (const job of jobs) await renderClip(job.data.clipId);
+});
+
 await boss.work<DeleteMediaJob>(QUEUES.deleteMedia, async (jobs) => {
-  for (const job of jobs) await deleteMedia(job.data.videoId);
+  for (const job of jobs) await deleteMedia(job.data.videoId, job.data.clipId);
 });
 
 await boss.work<SendPasswordResetJob>(QUEUES.sendPasswordReset, async (jobs) => {

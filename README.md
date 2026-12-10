@@ -11,7 +11,7 @@ A self-hosted video review app: upload videos, let the server transcode them, th
 | `gateway`      | `caddy:2-alpine`                    | Single public entry point (host port `WEB_PORT`, default `8080`). Routes requests to the other services so the browser sees one origin (no CORS). |
 | `web`          | `web.Dockerfile` (`runner` target)  | The Next.js app (standalone output): pages, API routes, SSE, and the tusd hook endpoint.                                                          |
 | `tusd`         | `tusproject/tusd`                   | Receives resumable uploads (tus protocol, up to 20 GiB) into the `uploads` volume.                                                                |
-| `worker`       | `worker.Dockerfile`                 | Background jobs via pg-boss: ffprobe/ffmpeg transcode, poster frame, timeline thumbnail sprite, cleanup. Writes results to the `media` volume.    |
+| `worker`       | `worker.Dockerfile`                 | Background jobs via pg-boss: ffprobe/ffmpeg transcode, poster frame, timeline thumbnail sprite, clip export, cleanup. Writes results to `media`. |
 | `db`           | `postgres:18-alpine`                | The database. Also the job queue (pg-boss).                                                                                                       |
 | `migrate`      | `web.Dockerfile` (`migrate` target) | One-shot: runs `prisma migrate deploy`.                                                                                                           |
 | `init-volumes` | `busybox`                           | One-shot: creates the media/upload directories and makes them writable by uid 1000 (the `node` and `tusd` users).                                 |
@@ -21,7 +21,7 @@ A self-hosted video review app: upload videos, let the server transcode them, th
 | Path            | Goes to                                                                                         |
 | --------------- | ----------------------------------------------------------------------------------------------- |
 | `/files/*`      | `tusd` (streamed, not buffered)                                                                 |
-| `/media/*`      | Served directly from the `media` volume by Caddy, with HTTP Range support so `<video>` can seek |
+| `/media/*`      | Served directly from the `media` volume by Caddy, with HTTP Range support so `<video>` can seek; `?download` adds `Content-Disposition: attachment` |
 | `/api/hooks/*`  | Blocked (`404`). The tusd → web hook is only reachable inside the compose network               |
 | everything else | `web` (Next.js)                                                                                 |
 
@@ -33,6 +33,8 @@ A self-hosted video review app: upload videos, let the server transcode them, th
    - `post-finish`: the app enqueues a transcode job in pg-boss.
 3. The `worker` picks up the job, reads the raw upload from the `uploads` volume, and writes the processed MP4, `poster.jpg` and `sprite.jpg` to the `media` volume.
 4. Caddy serves the processed files from `/media/*`.
+
+Clip exports work the same way: **Export clip** under the player enqueues a `render-clip` job, and the worker re-encodes the A–B loop (or the whole video) from the processed MP4, optionally burning in annotations, applying time scaling and holding 5 s at each pause point. It writes `clips/<clipId>.mp4` next to the video. Clip sizes count toward the uploader's total quota.
 
 ### Startup order
 
@@ -80,7 +82,7 @@ The defaults work as-is for running locally. The variables Compose uses are:
 | `SIGNUP_ENABLED`       | `true`                  | Set to `false` to disable `/signup` and create accounts from the CLI instead (see below).                                                |
 | `MAX_UPLOAD_SIZE`      | `200000000` (200 MB)    | **Required**. Default largest video accepted, in bytes. User groups can override it.                                                     |
 | `UPLOAD_SIZE_CAP`      | `MAX_UPLOAD_SIZE`       | Largest video tusd accepts at all, in bytes, and the most a group's per-file limit can be raised to. Must be at least `MAX_UPLOAD_SIZE`. |
-| `MAX_USER_UPLOAD_SIZE` | `2000000000` (2 GB)     | Default total size of videos one user can have stored at once, in bytes. User groups can override it. Checked when an upload starts.     |
+| `MAX_USER_UPLOAD_SIZE` | `2000000000` (2 GB)     | Default total size of videos and clips one user can have stored at once, in bytes. User groups can override it. Checked on upload and after each clip render. |
 | `SMTP_HOST`            | _(empty)_               | SMTP server for password reset emails, which the worker sends. Leave empty if you don't need password resets.                            |
 | `SMTP_PORT`            | `587`                   | SMTP port.                                                                                                                               |
 | `SMTP_USERNAME`        | _(empty)_               | SMTP login. Leave empty for servers that don't require authentication.                                                                   |

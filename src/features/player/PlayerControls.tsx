@@ -14,7 +14,7 @@ import {
   faVolumeXmark,
   faXmark
 } from '@fortawesome/free-solid-svg-icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { formatMs, formatMsPrecise } from '@/lib/time';
 import { SPEEDS, usePlayer } from './PlayerProvider';
 import {
@@ -39,7 +39,8 @@ export function PlayerControls({
   timeRescales,
   shortcuts = [],
   helpOpen = false,
-  onToggleHelp
+  onToggleHelp,
+  toolbarExtra
 }: {
   videoId: string;
   aspectRatio: number;
@@ -56,6 +57,8 @@ export function PlayerControls({
   shortcuts?: ShortcutHelp[];
   helpOpen?: boolean;
   onToggleHelp?: () => void;
+  // Rendered after the loop indicator (e.g. the owner's clip export).
+  toolbarExtra?: ReactNode;
 }) {
   const {
     paused,
@@ -149,6 +152,8 @@ export function PlayerControls({
             </button>
           </span>
         )}
+
+        {toolbarExtra}
 
         <span className={styles.spacer} />
 

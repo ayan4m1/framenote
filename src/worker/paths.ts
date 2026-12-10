@@ -19,6 +19,15 @@ export function mediaDir(videoId: string) {
   return path.join(MEDIA_DIR, videoId);
 }
 
+export function clipsDir(videoId: string) {
+  return path.join(mediaDir(videoId), 'clips');
+}
+
+// Served by Caddy at /media/<videoId>/clips/<clipId>.mp4 (see clipUrl).
+export function clipPath(videoId: string, clipId: string) {
+  return path.join(clipsDir(videoId), `${clipId}.mp4`);
+}
+
 export function mediaPath(videoId: string, file: keyof typeof MEDIA_FILES) {
   return path.join(mediaDir(videoId), MEDIA_FILES[file]);
 }

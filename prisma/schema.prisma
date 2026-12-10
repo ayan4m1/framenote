@@ -30,6 +30,7 @@ model User {
   videoAnnotations       VideoAnnotation[]
   videoPausePoints       VideoPausePoint[]
   videoTimeRescales      VideoTimeRescale[]
+  videoClips             VideoClip[]
   shareLinks             ShareLink[]
   groups                 UserGroup[]
 }
@@ -74,6 +75,7 @@ model Video {
   videoAnnotations  VideoAnnotation[]
   videoPausePoints  VideoPausePoint[]
   videoTimeRescales VideoTimeRescale[]
+  videoClips        VideoClip[]
   shareLinks        ShareLink[]
 }
 
@@ -125,14 +127,48 @@ model VideoTimeRescale {
   @@index([videoId, startMs])
 }
 
-model ShareLink {
-  id          Int       @id @default(autoincrement())
-  token       String    @unique
-  video       Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+enum ClipStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+// An exported excerpt of a video, rendered by the worker to
+// media/<videoId>/clips/<id>.mp4. The cuid id keeps that path unguessable,
+// since Caddy serves media without auth.
+model VideoClip {
+  id          String      @id @default(cuid())
+  video       Video       @relation(fields: [videoId], references: [id], onDelete: Cascade)
   videoId     String
-  createdBy   User      @relation(fields: [createdById], references: [id])
+  startMs     Int
+  endMs       Int
+  // ClipOptions (see src/lib/validation.ts).
+  options     Json
+  status      ClipStatus  @default(PROCESSING)
+  // Output duration; differs from the range with time scaling or pauses.
+  durationMs  Int?
+  // Size of the rendered file, counted against the uploader's total quota.
+  sizeBytes   BigInt      @default(0)
+  error       String?
+  createdAt   DateTime    @default(now())
+  createdBy   User        @relation(fields: [createdById], references: [id])
   createdById Int
-  createdAt   DateTime  @default(now())
+  shareLinks  ShareLink[]
+
+  @@index([videoId, createdAt])
+}
+
+// Shares the whole video, or only `clip` when set.
+model ShareLink {
+  id          Int        @id @default(autoincrement())
+  token       String     @unique
+  video       Video      @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoId     String
+  clip        VideoClip? @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  clipId      String?
+  createdBy   User       @relation(fields: [createdById], references: [id])
+  createdById Int
+  createdAt   DateTime   @default(now())
   expiresAt   DateTime?
   revokedAt   DateTime?
 

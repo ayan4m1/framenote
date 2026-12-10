@@ -14,3 +14,14 @@ export const SPRITE = { columns: 10, rows: 10, thumbWidth: 160 } as const;
 export function mediaUrl(videoId: string, file: keyof typeof MEDIA_FILES) {
   return `/media/${videoId}/${MEDIA_FILES[file]}`;
 }
+
+// Exported clips live in a clips/ subdirectory of the video's media.
+export function clipUrl(videoId: string, clipId: string) {
+  return `/media/${videoId}/clips/${clipId}.mp4`;
+}
+
+// Caddy answers ?download with Content-Disposition: attachment; the
+// same-origin `download` attribute supplies the file name.
+export function downloadUrl(url: string) {
+  return `${url}?download`;
+}

@@ -2,9 +2,12 @@ import { spawn } from 'node:child_process';
 
 const STDERR_TAIL = 4000;
 
-function run(command: string, args: string[]) {
+function run(command: string, args: string[], options: { cwd?: string } = {}) {
   return new Promise<string>((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command, args, {
+      cwd: options.cwd,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => (stdout += chunk));
@@ -21,6 +24,7 @@ function run(command: string, args: string[]) {
 
 export type ProbeResult = {
   hasVideo: boolean;
+  hasAudio: boolean;
   width: number | null;
   height: number | null;
   durationMs: number;
@@ -61,6 +65,7 @@ export async function probe(file: string): Promise<ProbeResult> {
 
   return {
     hasVideo: Boolean(video),
+    hasAudio: Boolean(data.streams?.some((s) => s.codec_type === 'audio')),
     width: video?.width ?? null,
     height: video?.height ?? null,
     durationMs: Number.isFinite(seconds) ? Math.round(seconds * 1000) : 0,
@@ -69,7 +74,25 @@ export async function probe(file: string): Promise<ProbeResult> {
 }
 
 // H.264/AAC MP4 with the moov atom up front so browsers can seek over HTTP
-// Range requests before the whole file downloads. Caps width at 1080p-class.
+// Range requests before the whole file downloads.
+const ENCODE_ARGS = [
+  '-c:v',
+  'libx264',
+  '-preset',
+  'veryfast',
+  '-crf',
+  '23',
+  '-pix_fmt',
+  'yuv420p',
+  '-c:a',
+  'aac',
+  '-b:a',
+  '128k',
+  '-movflags',
+  '+faststart'
+];
+
+// Caps width at 1080p-class.
 export function transcode(input: string, output: string) {
   return run('ffmpeg', [
     '-y',
@@ -81,22 +104,49 @@ export function transcode(input: string, output: string) {
     '0:a:0?',
     '-vf',
     "scale='min(1920,iw)':-2",
-    '-c:v',
-    'libx264',
-    '-preset',
-    'veryfast',
-    '-crf',
-    '23',
-    '-pix_fmt',
-    'yuv420p',
-    '-c:a',
-    'aac',
-    '-b:a',
-    '128k',
-    '-movflags',
-    '+faststart',
+    ...ENCODE_ARGS,
     output
   ]);
+}
+
+const seconds = (ms: number) => (ms / 1000).toFixed(3);
+
+// Re-encodes [startMs, endMs) of `input`. Input-side -ss is frame-accurate
+// when re-encoding and restarts timestamps at 0, so `filter` (from
+// buildClipFilter) works in clip-relative time and must output [v] (and [a]
+// when the input has audio). `cwd` is where the filter's relative paths
+// resolve.
+export function renderClip(
+  input: string,
+  output: string,
+  options: {
+    startMs: number;
+    endMs: number;
+    filter: string | null;
+    hasAudio: boolean;
+    cwd?: string;
+  }
+) {
+  const maps = options.filter
+    ? ['-filter_complex', options.filter, '-map', '[v]']
+        .concat(options.hasAudio ? ['-map', '[a]'] : [])
+    : ['-map', '0:v:0', '-map', '0:a:0?'];
+  return run(
+    'ffmpeg',
+    [
+      '-y',
+      '-ss',
+      seconds(options.startMs),
+      '-to',
+      seconds(options.endMs),
+      '-i',
+      input,
+      ...maps,
+      ...ENCODE_ARGS,
+      output
+    ],
+    { cwd: options.cwd }
+  );
 }
 
 export function poster(input: string, output: string, atSeconds: number) {

@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { enqueueProcessVideo } from '@/lib/queue';
 import { sessionFromCookieHeader } from '@/lib/session';
 import { getUploadLimits } from '@/lib/dal/upload-limits';
+import { lockUser, storageUsed } from '@/lib/storage';
 import { formatBytes } from '@/lib/uploads';
 
 // tusd v2 HTTP hooks (see -hooks-http in docker-compose.yml). Caddy returns
@@ -54,13 +55,8 @@ async function preCreate({ Upload, HTTPRequest }: HookRequest['Event']) {
   }
 
   const video = await prisma.$transaction(async (tx) => {
-    // Lock the user's row so concurrent uploads can't both pass the check.
-    await tx.$queryRaw`SELECT 1 FROM "User" WHERE id = ${session.userId} FOR UPDATE`;
-    const { _sum } = await tx.video.aggregate({
-      where: { uploaderId: session.userId },
-      _sum: { sizeBytes: true }
-    });
-    const used = Number(_sum.sizeBytes ?? 0);
+    await lockUser(tx, session.userId);
+    const used = await storageUsed(tx, session.userId);
     if (used + Upload.Size > limit) return null;
     return tx.video.create({
       data: {
@@ -74,7 +70,7 @@ async function preCreate({ Upload, HTTPRequest }: HookRequest['Event']) {
   if (!video) {
     return reject(
       413,
-      `Not enough upload space: you can store up to ${formatBytes(limit)} of videos. Delete some to free up space.`
+      `Not enough upload space: you can store up to ${formatBytes(limit)} of videos and clips. Delete some to free up space.`
     );
   }
 

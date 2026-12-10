@@ -1,0 +1,48 @@
+.export {
+  position: relative;
+}
+
+.panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 10;
+  display: grid;
+  gap: 10px;
+  width: max-content;
+  max-width: min(320px, 90vw);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+}
+
+.panel h3 {
+  font-size: 0.875rem;
+}
+
+.range {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.option:has(input:disabled) {
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.error {
+  color: var(--danger);
+}

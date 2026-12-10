@@ -34,3 +34,15 @@
   border-radius: 8px;
   background: var(--surface);
 }
+
+.clip {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  border-radius: 8px;
+  background: #000;
+}
+
+.clipActions {
+  margin-top: 12px;
+}

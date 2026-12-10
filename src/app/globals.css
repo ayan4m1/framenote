@@ -75,12 +75,21 @@ select {
   background: var(--background);
 }
 
-button {
+/* .button styles a link (e.g. a download) like a button. */
+button,
+a.button {
   padding: 8px 14px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
   cursor: pointer;
+}
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
 }
 
 button:disabled {

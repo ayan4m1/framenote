@@ -1,0 +1,142 @@
+import { mkdir, mkdtemp, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { prisma } from '@/lib/prisma';
+import { lockUser, storageUsed, uploadLimits } from '@/lib/storage';
+import { clipOptions } from '@/lib/validation';
+import { buildClipFilter, clipLabel } from '../clipFilter';
+import { probe, renderClip as render } from '../ffmpeg';
+import { clipPath, clipsDir, mediaPath } from '../paths';
+
+// DejaVu ships with the worker image (fonts-dejavu-core).
+const FONT_FILE =
+  process.env.CLIP_FONT_FILE ?? '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
+
+const DEFAULT_FPS = 30;
+
+async function markFailed(clipId: string, error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error(`render-clip ${clipId} failed:`, message);
+  await prisma.videoClip.updateMany({
+    where: { id: clipId },
+    data: { status: 'FAILED', error: message.slice(0, 2000) }
+  });
+}
+
+// Renders a VideoClip from the processed MP4, applying what its options ask
+// for, then counts the file against the uploader's quota. Like processVideo,
+// failures are recorded on the clip rather than retried.
+export async function renderClip(clipId: string) {
+  const clip = await prisma.videoClip.findUnique({
+    where: { id: clipId },
+    select: {
+      videoId: true,
+      startMs: true,
+      endMs: true,
+      options: true,
+      video: {
+        select: {
+          uploaderId: true,
+          height: true,
+          fps: true,
+          videoAnnotations: {
+            select: {
+              startMs: true,
+              endMs: true,
+              x: true,
+              y: true,
+              width: true,
+              height: true,
+              note: true,
+              color: true
+            },
+            orderBy: [{ startMs: 'asc' }, { id: 'asc' }]
+          },
+          videoTimeRescales: {
+            select: { startMs: true, endMs: true, factor: true }
+          },
+          videoPausePoints: { select: { atMs: true } }
+        }
+      }
+    }
+  });
+  // Deleted before the job ran.
+  if (!clip) return;
+
+  const { videoId, video } = clip;
+  const output = clipPath(videoId, clipId);
+  const partial = `${output}.partial.mp4`;
+  const workDir = await mkdtemp(path.join(tmpdir(), 'framenote-clip-'));
+
+  try {
+    const options = clipOptions.parse(clip.options);
+    const input = mediaPath(videoId, 'video');
+    const source = await probe(input);
+
+    const annotations = options.burnAnnotations ? video.videoAnnotations : [];
+    // Labels go to files in workDir, which is ffmpeg's cwd (see ClipAnnotation).
+    const clipAnnotations = await Promise.all(
+      annotations.map(async ({ note, ...annotation }, i) => {
+        const labelFile = `label-${i}.txt`;
+        await writeFile(path.join(workDir, labelFile), clipLabel(note));
+        return { ...annotation, labelFile };
+      })
+    );
+
+    const filter = buildClipFilter({
+      startMs: clip.startMs,
+      endMs: clip.endMs,
+      annotations: clipAnnotations,
+      rescales: options.applyRescales ? video.videoTimeRescales : [],
+      pausePointsMs: options.includePausePoints
+        ? video.videoPausePoints.map((p) => p.atMs)
+        : [],
+      hasAudio: source.hasAudio,
+      frameHeight: source.height ?? video.height ?? 720,
+      fps: source.fps ?? video.fps ?? DEFAULT_FPS,
+      fontFile: FONT_FILE
+    });
+
+    await mkdir(clipsDir(videoId), { recursive: true });
+    await render(input, partial, {
+      startMs: clip.startMs,
+      endMs: clip.endMs,
+      filter,
+      hasAudio: source.hasAudio,
+      cwd: workDir
+    });
+    await rename(partial, output);
+
+    const { durationMs } = await probe(output);
+    const { size } = await stat(output);
+
+    const result = await prisma.$transaction(async (tx) => {
+      await lockUser(tx, video.uploaderId);
+      const [used, { total }] = await Promise.all([
+        storageUsed(tx, video.uploaderId),
+        uploadLimits(tx, video.uploaderId)
+      ]);
+      if (used + size > total) return 'full';
+      const { count } = await tx.videoClip.updateMany({
+        where: { id: clipId },
+        data: { status: 'READY', error: null, durationMs, sizeBytes: size }
+      });
+      return count ? 'ready' : 'deleted';
+    });
+
+    if (result !== 'ready') await rm(output, { force: true });
+    if (result === 'full') {
+      await markFailed(
+        clipId,
+        'Not enough storage space for this clip. Delete some videos or clips and try again.'
+      );
+    }
+  } catch (error) {
+    // Nothing has been counted against the quota yet, so drop any output.
+    await rm(partial, { force: true });
+    await rm(output, { force: true });
+    await markFailed(clipId, error);
+  } finally {
+    await rm(workDir, { recursive: true, force: true });
+  }
+}

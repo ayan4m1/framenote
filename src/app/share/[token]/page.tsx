@@ -1,3 +1,5 @@
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faDownload } from '@fortawesome/free-solid-svg-icons';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
@@ -6,6 +8,8 @@ import { listAnnotations } from '@/lib/dal/annotations';
 import { listPausePoints } from '@/lib/dal/pause-points';
 import { listTimeRescales } from '@/lib/dal/time-rescales';
 import { getSharedVideo } from '@/lib/dal/videos';
+import { clipUrl, downloadUrl } from '@/lib/media';
+import { formatMs } from '@/lib/time';
 import styles from './share.module.css';
 
 export const metadata: Metadata = {
@@ -35,6 +39,42 @@ async function SharedVideo({
   const { token } = await params;
   const video = await getSharedVideo(token);
   if (!video || video.status !== 'READY') notFound();
+
+  // A clip link shows just the rendered clip; annotations are burned in.
+  if (video.clip) {
+    const { clip } = video;
+    if (clip.status !== 'READY') notFound();
+    const range = `${formatMs(clip.startMs)}–${formatMs(clip.endMs)}`;
+    const src = clipUrl(video.id, clip.id);
+    return (
+      <>
+        <h1 className={styles.title}>
+          {video.title} · clip {range}
+        </h1>
+        <video
+          className={styles.clip}
+          src={src}
+          controls
+          playsInline
+          preload="metadata"
+          style={
+            video.width && video.height
+              ? { aspectRatio: `${video.width} / ${video.height}` }
+              : undefined
+          }
+        />
+        <p className={styles.clipActions}>
+          <a
+            className="button"
+            href={downloadUrl(src)}
+            download={`${video.title} (${range.replace(/:/g, '.')}).mp4`}
+          >
+            <FontAwesomeIcon icon={faDownload} /> Download clip
+          </a>
+        </p>
+      </>
+    );
+  }
 
   const [annotations, pausePoints, timeRescales] = await Promise.all([
     listAnnotations(video.id),

@@ -76,6 +76,28 @@ export const timeRescaleInput = z
     path: ['endMs']
   });
 
+// What a clip export applies on top of trimming. Stored as VideoClip.options.
+export const clipOptions = z.object({
+  burnAnnotations: z.boolean(),
+  applyRescales: z.boolean(),
+  includePausePoints: z.boolean()
+});
+
+export type ClipOptions = z.infer<typeof clipOptions>;
+
+export const clipInput = z
+  .object({
+    startMs: z.number().int().min(0),
+    endMs: z.number().int().min(0),
+    options: clipOptions
+  })
+  .refine((c) => c.endMs > c.startMs, {
+    message: 'End must be after start',
+    path: ['endMs']
+  });
+
+export type ClipInput = z.infer<typeof clipInput>;
+
 export const emailInput = z
   .string()
   .trim()

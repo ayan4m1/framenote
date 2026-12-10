@@ -1,5 +1,6 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
+import { storageUsed } from '@/lib/storage';
 
 // Not cached with 'use cache': the worker changes video status outside of
 // Next.js, where cache tags can't be invalidated.
@@ -25,12 +26,8 @@ export function listVideos(uploaderId: number) {
 }
 
 // Bytes counted against the user's total upload quota (see upload-limits.ts).
-export async function getStorageUsed(uploaderId: number) {
-  const { _sum } = await prisma.video.aggregate({
-    where: { uploaderId },
-    _sum: { sizeBytes: true }
-  });
-  return Number(_sum.sizeBytes ?? 0);
+export function getStorageUsed(uploaderId: number) {
+  return storageUsed(prisma, uploaderId);
 }
 
 export function getVideo(id: string, uploaderId: number) {
@@ -46,22 +43,43 @@ export async function getSharedVideo(token: string) {
     select: {
       expiresAt: true,
       revokedAt: true,
-      video: { select: videoSelect }
+      video: { select: videoSelect },
+      clip: {
+        select: {
+          id: true,
+          status: true,
+          startMs: true,
+          endMs: true,
+          durationMs: true
+        }
+      }
     }
   });
   if (!link || link.revokedAt) return null;
   if (link.expiresAt && link.expiresAt < new Date()) return null;
-  return link.video;
+  return { ...link.video, clip: link.clip };
 }
 
+// Links that still work; spread into a shareLink `where`.
+export function activeShareLinkWhere() {
+  return {
+    revokedAt: null,
+    OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }]
+  };
+}
+
+export const shareLinkSelect = {
+  id: true,
+  token: true,
+  createdAt: true,
+  expiresAt: true
+} as const;
+
+// Links to the whole video; clip links are listed with their clip.
 export function listShareLinks(videoId: string) {
   return prisma.shareLink.findMany({
-    where: {
-      videoId,
-      revokedAt: null,
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }]
-    },
-    select: { id: true, token: true, createdAt: true, expiresAt: true },
+    where: { videoId, clipId: null, ...activeShareLinkWhere() },
+    select: shareLinkSelect,
     orderBy: { createdAt: 'desc' }
   });
 }

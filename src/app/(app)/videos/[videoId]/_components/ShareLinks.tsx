@@ -27,11 +27,18 @@ const formatDate = (date: Date) => date.toISOString().slice(0, 10);
 export function ShareLinks({
   links,
   create,
-  revoke
+  revoke,
+  heading = 'Share links',
+  hint = 'Anyone with a link can watch the video and read its annotations.',
+  compact = false
 }: {
   links: ShareLinkSummary[];
   create: (expiry: ShareLinkExpiry) => Promise<ActionResult>;
   revoke: (id: number) => Promise<ActionResult>;
+  heading?: string;
+  hint?: string;
+  // Nested in another section (a clip row): no rule or top margin.
+  compact?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [expiry, setExpiry] = useState<ShareLinkExpiry>('7d');
@@ -45,11 +52,9 @@ export function ShareLinks({
     });
 
   return (
-    <section className={styles.share}>
-      <h2>Share links</h2>
-      <p className={styles.hint}>
-        Anyone with a link can watch the video and read its annotations.
-      </p>
+    <section className={styles.share} data-compact={compact || undefined}>
+      <h2>{heading}</h2>
+      <p className={styles.hint}>{hint}</p>
 
       <div className={styles.shareCreate}>
         <select

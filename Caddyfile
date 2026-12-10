@@ -24,7 +24,7 @@
 		}
 	}
 
-	# Processed media: MP4 (faststart), poster.jpg, sprite.jpg.
+	# Processed media: MP4 (faststart), poster.jpg, sprite.jpg, clips/*.mp4.
 	# file_server handles HTTP Range requests, which <video> seeking needs.
 	handle_path /media/* {
 		# Optional: only serve media to holders of a valid share-link cookie.
@@ -32,6 +32,9 @@
 		# 	uri /api/media-auth
 		# }
 		header Cache-Control "private, max-age=31536000, immutable"
+		# Download links add ?download; the page's download attribute names the file.
+		@download query download=*
+		header @download Content-Disposition attachment
 		root * /srv/media
 		file_server
 	}

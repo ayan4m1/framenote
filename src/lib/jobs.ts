@@ -5,13 +5,16 @@ import { PASSWORD_RESET_TTL_MS } from '@/lib/password-reset';
 
 export const QUEUES = {
   processVideo: 'process-video',
+  renderClip: 'render-clip',
   deleteMedia: 'delete-media',
   pruneRateLimits: 'prune-rate-limits',
   sendPasswordReset: 'send-password-reset'
 } as const;
 
 export type ProcessVideoJob = { videoId: string };
-export type DeleteMediaJob = { videoId: string };
+export type RenderClipJob = { clipId: string };
+// With clipId, only that clip's file; otherwise all of the video's media.
+export type DeleteMediaJob = { videoId: string; clipId?: string };
 // `url` carries the reset token, so the queue keeps these jobs briefly.
 export type SendPasswordResetJob = { to: string; url: string };
 
@@ -31,6 +34,11 @@ export async function ensureQueues(boss: PgBoss) {
   // Failures are recorded on the video (status FAILED) rather than retried;
   // long transcodes need well over the default 15 minute expiry.
   await boss.createQueue(QUEUES.processVideo, {
+    retryLimit: 0,
+    expireInSeconds: 6 * 60 * 60
+  });
+  // Same as processVideo: failures land on the clip, renders can be long.
+  await boss.createQueue(QUEUES.renderClip, {
     retryLimit: 0,
     expireInSeconds: 6 * 60 * 60
   });

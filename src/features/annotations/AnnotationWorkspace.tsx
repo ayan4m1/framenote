@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   PlayerControls,
   type ShortcutHelp
@@ -64,7 +64,8 @@ const SHORTCUTS: (ShortcutHelp & { owner?: boolean })[] = [
 ];
 
 // Player + annotation overlay + sidebar. Used by the owner's video page
-// (with actions) and by share links (read-only).
+// (with actions) and by share links (read-only). `toolbarExtra` renders in
+// the player toolbar, inside the workspace providers.
 export function AnnotationWorkspace({
   video,
   annotations,
@@ -72,7 +73,8 @@ export function AnnotationWorkspace({
   pausePoints,
   pausePointActions,
   timeRescales,
-  timeRescaleActions
+  timeRescaleActions,
+  toolbarExtra
 }: {
   video: WorkspaceVideo;
   annotations: Annotation[];
@@ -81,6 +83,7 @@ export function AnnotationWorkspace({
   pausePointActions?: PausePointActions;
   timeRescales: TimeRescale[];
   timeRescaleActions?: TimeRescaleActions;
+  toolbarExtra?: ReactNode;
 }) {
   return (
     <PausePointsProvider pausePoints={pausePoints} actions={pausePointActions}>
@@ -88,7 +91,12 @@ export function AnnotationWorkspace({
         timeRescales={timeRescales}
         actions={timeRescaleActions}
       >
-        <Workspace video={video} annotations={annotations} actions={actions} />
+        <Workspace
+          video={video}
+          annotations={annotations}
+          actions={actions}
+          toolbarExtra={toolbarExtra}
+        />
       </TimeRescalesProvider>
     </PausePointsProvider>
   );
@@ -97,11 +105,13 @@ export function AnnotationWorkspace({
 function Workspace({
   video,
   annotations,
-  actions
+  actions,
+  toolbarExtra
 }: {
   video: WorkspaceVideo;
   annotations: Annotation[];
   actions?: AnnotationActions;
+  toolbarExtra?: ReactNode;
 }) {
   const { pausePoints } = usePausePoints();
   const pausePointsMs = useMemo(
@@ -120,7 +130,11 @@ function Workspace({
       timeRescales={timeRescales}
     >
       <AnnotationsProvider annotations={annotations} actions={actions}>
-        <WorkspaceLayout videoId={video.id} aspectRatio={aspectRatio} />
+        <WorkspaceLayout
+          videoId={video.id}
+          aspectRatio={aspectRatio}
+          toolbarExtra={toolbarExtra}
+        />
       </AnnotationsProvider>
     </PlayerProvider>
   );
@@ -128,10 +142,12 @@ function Workspace({
 
 function WorkspaceLayout({
   videoId,
-  aspectRatio
+  aspectRatio,
+  toolbarExtra
 }: {
   videoId: string;
   aspectRatio: number;
+  toolbarExtra?: ReactNode;
 }) {
   const { fullscreenRef } = usePlayer();
   const [helpOpen, setHelpOpen] = useState(false);
@@ -153,6 +169,7 @@ function WorkspaceLayout({
           aspectRatio={aspectRatio}
           helpOpen={helpOpen}
           onToggleHelp={toggleHelp}
+          toolbarExtra={toolbarExtra}
         />
       </div>
       <aside className={styles.sidebar}>
@@ -227,12 +244,14 @@ function AnnotatedControls({
   videoId,
   aspectRatio,
   helpOpen,
-  onToggleHelp
+  onToggleHelp,
+  toolbarExtra
 }: {
   videoId: string;
   aspectRatio: number;
   helpOpen: boolean;
   onToggleHelp: () => void;
+  toolbarExtra?: ReactNode;
 }) {
   const { seek, pause } = usePlayer();
   const { annotations, readOnly, selectedId, select, colorOf, update } =
@@ -276,6 +295,7 @@ function AnnotatedControls({
       shortcuts={SHORTCUTS.filter((s) => !s.owner || !readOnly)}
       helpOpen={helpOpen}
       onToggleHelp={onToggleHelp}
+      toolbarExtra={toolbarExtra}
     />
   );
 }

@@ -6,6 +6,7 @@ import {
   QUEUES,
   type DeleteMediaJob,
   type ProcessVideoJob,
+  type RenderClipJob,
   type SendPasswordResetJob
 } from '@/lib/jobs';
 
@@ -25,6 +26,10 @@ function getBoss() {
 
 export async function enqueueProcessVideo(data: ProcessVideoJob) {
   await (await getBoss()).send(QUEUES.processVideo, data);
+}
+
+export async function enqueueRenderClip(data: RenderClipJob) {
+  await (await getBoss()).send(QUEUES.renderClip, data);
 }
 
 export async function enqueueDeleteMedia(data: DeleteMediaJob) {
