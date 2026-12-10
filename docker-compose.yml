@@ -16,6 +16,7 @@ x-web-env: &web-env
   SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
 
 x-worker-env: &worker-env
+  WORKER_THREADS: ${WORKER_THREADS:-2} # concurrent ffmpeg jobs (transcodes + clip renders)
   SMTP_HOST: ${SMTP_HOST:-}
   SMTP_PORT: ${SMTP_PORT:-587}
   SMTP_USERNAME: ${SMTP_USERNAME:-}
