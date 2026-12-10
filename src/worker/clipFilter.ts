@@ -135,8 +135,9 @@ function atempo(factor: number) {
     filters.push('atempo=0.5');
     rest /= 0.5;
   }
-  if (Math.abs(rest - 1) > 1e-6)
+  if (Math.abs(rest - 1) > 1e-6) {
     filters.push(`atempo=${Number(rest.toFixed(6))}`);
+  }
   return filters;
 }
 

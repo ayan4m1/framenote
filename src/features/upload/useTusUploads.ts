@@ -87,7 +87,9 @@ export function useTusUploads(maxSize: number) {
 
         // Resume an interrupted upload of the same file if tus remembers one.
         upload.findPreviousUploads().then((previous) => {
-          if (previous[0]) upload.resumeFromPreviousUpload(previous[0]);
+          if (previous[0]) {
+            upload.resumeFromPreviousUpload(previous[0]);
+          }
           upload.start();
         });
       }

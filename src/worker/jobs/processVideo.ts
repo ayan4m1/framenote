@@ -60,7 +60,9 @@ async function sha256(file: string, onProgress: (pct: number) => void) {
   let read = 0;
   stream.on('data', (chunk) => {
     read += chunk.length;
-    if (size > 0) onProgress((read / size) * 100);
+    if (size > 0) {
+      onProgress((read / size) * 100);
+    }
   });
   await pipeline(stream, hash);
   return hash.digest('hex');

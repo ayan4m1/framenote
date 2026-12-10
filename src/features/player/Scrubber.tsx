@@ -220,7 +220,9 @@ export function Scrubber({
             onPointerMove={(event) => {
               if (move?.id !== pausePoint.id) return;
               if (!move.moved) {
-                if (Math.abs(event.clientX - move.fromX) < 4) return;
+                if (Math.abs(event.clientX - move.fromX) < 4) {
+                  return;
+                }
                 pause();
               }
               const next = Math.round(fractionAt(event) * durationMs);

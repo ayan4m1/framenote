@@ -27,7 +27,9 @@ function run(
       for (const line of lines) {
         // Despite the name, out_time_ms is also in microseconds.
         const match = /^out_time_us=(\d+)/.exec(line);
-        if (match) onProgress(Number(match[1]) / 1000);
+        if (match) {
+          onProgress(Number(match[1]) / 1000);
+        }
       }
     });
     child.stderr.on('data', (chunk) => {

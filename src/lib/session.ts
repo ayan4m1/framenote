@@ -46,8 +46,12 @@ export function decodeSession(token: string | undefined): Session | null {
     const session = JSON.parse(
       Buffer.from(data, 'base64url').toString()
     ) as Session;
-    if (typeof session.userId !== 'number') return null;
-    if (session.exp < Date.now() / 1000) return null;
+    if (typeof session.userId !== 'number') {
+      return null;
+    }
+    if (session.exp < Date.now() / 1000) {
+      return null;
+    }
     return session;
   } catch {
     return null;
