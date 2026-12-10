@@ -78,3 +78,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.byline {
+  margin-top: -6px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

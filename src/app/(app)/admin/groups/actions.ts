@@ -133,10 +133,21 @@ export async function removeGroupMember(
   userId: number
 ): Promise<ActionResult> {
   if (!(await isAdmin())) return forbidden;
+  // Videos the member shared with the group stop being editable by it; only
+  // uploaders share videos, so those are their uploads.
   return write(() =>
-    prisma.userGroup.update({
-      where: { id: groupId },
-      data: { users: { disconnect: { id: userId } } }
+    prisma.$transaction(async (tx) => {
+      const videos = await tx.video.findMany({
+        where: { uploaderId: userId, editorGroups: { some: { id: groupId } } },
+        select: { id: true }
+      });
+      await tx.userGroup.update({
+        where: { id: groupId },
+        data: {
+          users: { disconnect: { id: userId } },
+          videos: { disconnect: videos }
+        }
+      });
     })
   );
 }

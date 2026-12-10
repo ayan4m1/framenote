@@ -7,6 +7,7 @@ import { ExportClipButton } from '@/features/clips/ExportClipButton';
 import { requireUser } from '@/lib/auth';
 import { listAnnotations } from '@/lib/dal/annotations';
 import { listClips } from '@/lib/dal/clips';
+import { listVideoEditorGroups } from '@/lib/dal/groups';
 import { listPausePoints } from '@/lib/dal/pause-points';
 import { listTags } from '@/lib/dal/tags';
 import { listTimeRescales } from '@/lib/dal/time-rescales';
@@ -30,10 +31,12 @@ import {
   renameVideo,
   retryProcessing,
   revokeShareLink,
+  setEditorGroup,
   updateAnnotation
 } from './actions';
 import { ClipsPanel } from './_components/ClipsPanel';
 import { DeleteVideoButton } from './_components/DeleteVideoButton';
+import { EditorGroups } from './_components/EditorGroups';
 import { ProcessingState } from './_components/ProcessingState';
 import { ShareLinks } from './_components/ShareLinks';
 import { VideoTags } from './_components/VideoTags';
@@ -57,9 +60,12 @@ async function VideoDetail({
   const user = await requireUser();
   const video = await getVideo(videoId, user.id);
   if (!video) notFound();
+  // Group members can edit too; deleting and choosing groups stay with the
+  // uploader, whose tags apply.
+  const isUploader = video.uploaderId === user.id;
   const [tags, allTags] = await Promise.all([
     listVideoTags(video.id),
-    listTags(user.id)
+    listTags(video.uploaderId)
   ]);
 
   const header = (
@@ -89,7 +95,9 @@ async function VideoDetail({
             <FontAwesomeIcon icon={faDownload} /> Download original
           </a>
         )}
-        <DeleteVideoButton action={deleteVideo.bind(null, video.id)} />
+        {isUploader && (
+          <DeleteVideoButton action={deleteVideo.bind(null, video.id)} />
+        )}
       </div>
     </div>
   );
@@ -116,13 +124,14 @@ async function VideoDetail({
     );
   }
 
-  const [annotations, pausePoints, timeRescales, shareLinks, clips] =
+  const [annotations, pausePoints, timeRescales, shareLinks, clips, groups] =
     await Promise.all([
       listAnnotations(video.id),
       listPausePoints(video.id),
       listTimeRescales(video.id),
       listShareLinks(video.id),
-      listClips(video.id)
+      listClips(video.id),
+      isUploader ? listVideoEditorGroups(video.id, user) : null
     ]);
 
   return (
@@ -164,6 +173,12 @@ async function VideoDetail({
         create={createShareLink.bind(null, video.id)}
         revoke={revokeShareLink.bind(null, video.id)}
       />
+      {groups && (
+        <EditorGroups
+          groups={groups}
+          set={setEditorGroup.bind(null, video.id)}
+        />
+      )}
     </>
   );
 }

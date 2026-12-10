@@ -1,5 +1,6 @@
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { editableBy } from '@/lib/videos';
 
 const POLL_MS = 2000;
 
@@ -19,7 +20,7 @@ export async function GET(
   const watched = new Set<string>();
   const readStatus = async () => {
     const video = await prisma.video.findFirst({
-      where: { id: videoId, uploaderId: user.id },
+      where: { id: videoId, ...editableBy(user.id) },
       select: {
         status: true,
         error: true,

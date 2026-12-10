@@ -41,6 +41,12 @@ export function LibraryFilters({ tags }: { tags: TagSummary[] }) {
   const selectedTags = params.getAll('tag');
   const filtered =
     params.has('q') || params.has('status') || selectedTags.length > 0;
+  // Clearing filters keeps the view and sort.
+  const cleared = new URLSearchParams();
+  for (const key of ['view', 'sort']) {
+    const value = params.get(key);
+    if (value) cleared.set(key, value);
+  }
 
   function update(mutate: (next: URLSearchParams) => void) {
     const next = new URLSearchParams(params);
@@ -121,11 +127,7 @@ export function LibraryFilters({ tags }: { tags: TagSummary[] }) {
         </select>
         {filtered && (
           <Link
-            href={
-              params.has('sort')
-                ? `${pathname}?sort=${params.get('sort')}`
-                : pathname
-            }
+            href={cleared.size ? `${pathname}?${cleared}` : pathname}
             className={styles.clear}
             onClick={() => {
               clearTimeout(searchTimer.current);

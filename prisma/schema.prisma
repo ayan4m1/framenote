@@ -38,7 +38,8 @@ model User {
 
 // Admin-managed set of users. A null limit inherits the application default
 // (MAX_UPLOAD_SIZE / MAX_USER_UPLOAD_SIZE); a user in several groups gets the
-// largest override among them (see src/lib/uploads.ts).
+// largest override among them (see src/lib/uploads.ts). Members can edit the
+// group's `videos` (see editableBy in src/lib/videos.ts).
 model UserGroup {
   id                 Int      @id @default(autoincrement())
   name               String   @unique
@@ -48,6 +49,7 @@ model UserGroup {
   maxTotalUploadSize BigInt?
   createdAt          DateTime @default(now())
   users              User[]
+  videos             Video[]
 }
 
 enum VideoStatus {
@@ -91,6 +93,8 @@ model Video {
   videoClips        VideoClip[]
   shareLinks        ShareLink[]
   tags              VideoTag[]
+  // Groups whose members may edit the video as if they uploaded it.
+  editorGroups      UserGroup[]
 }
 
 // A user's own label for grouping videos in the library.

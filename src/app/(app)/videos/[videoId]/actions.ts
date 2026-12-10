@@ -12,6 +12,7 @@ import {
   annotationInput,
   clipInput,
   annotationPatch,
+  groupId,
   pausePointMs,
   shareLinkExpiry,
   type ShareLinkExpiry,
@@ -22,20 +23,23 @@ import {
 } from '@/lib/validation';
 import {
   deleteVideos,
+  editableBy,
+  grantableGroupsWhere,
   retryProcessing as requeue,
   tagVideos,
   untagVideos
 } from '@/lib/videos';
 
 // Server actions are reachable by direct POST, so every one re-checks the
-// session and that the video belongs to the caller.
+// session and that the caller can edit the video: they uploaded it, or it's
+// shared with one of their groups. Quotas and tags belong to the uploader.
 async function authorize(videoId: string) {
   const user = await requireUser();
   const video = await prisma.video.findFirst({
-    where: { id: videoId, uploaderId: user.id },
-    select: { id: true }
+    where: { id: videoId, ...editableBy(user.id) },
+    select: { uploaderId: true }
   });
-  return video ? user : null;
+  return video ? { user, uploaderId: video.uploaderId } : null;
 }
 
 const notFound: ActionResult = { ok: false, error: 'Video not found.' };
@@ -64,8 +68,9 @@ export async function createAnnotation(
   videoId: string,
   input: unknown
 ): Promise<ActionResult> {
-  const user = await authorize(videoId);
-  if (!user) return notFound;
+  const access = await authorize(videoId);
+  if (!access) return notFound;
+  const { user } = access;
   const parsed = annotationInput.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
 
@@ -107,8 +112,9 @@ export async function createPausePoint(
   videoId: string,
   atMs: unknown
 ): Promise<ActionResult> {
-  const user = await authorize(videoId);
-  if (!user) return notFound;
+  const access = await authorize(videoId);
+  if (!access) return notFound;
+  const { user } = access;
   const parsed = pausePointMs.safeParse(atMs);
   if (!parsed.success) return invalid(parsed.error);
 
@@ -179,8 +185,9 @@ export async function createTimeRescale(
   videoId: string,
   input: unknown
 ): Promise<ActionResult> {
-  const user = await authorize(videoId);
-  if (!user) return notFound;
+  const access = await authorize(videoId);
+  if (!access) return notFound;
+  const { user } = access;
   const parsed = timeRescaleInput.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { startMs, endMs, factor } = parsed.data;
@@ -232,8 +239,9 @@ async function createLink(
   clipId: string | null,
   expiry: unknown
 ): Promise<ActionResult> {
-  const user = await authorize(videoId);
-  if (!user) return notFound;
+  const access = await authorize(videoId);
+  if (!access) return notFound;
+  const { user } = access;
   const parsed = shareLinkExpiry.safeParse(expiry);
   if (!parsed.success) return invalid(parsed.error);
 
@@ -291,8 +299,9 @@ export async function createClip(
   videoId: string,
   input: unknown
 ): Promise<ActionResult> {
-  const user = await authorize(videoId);
-  if (!user) return notFound;
+  const access = await authorize(videoId);
+  if (!access) return notFound;
+  const { user, uploaderId } = access;
   const parsed = clipInput.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   const { startMs, endMs, options } = parsed.data;
@@ -308,16 +317,20 @@ export async function createClip(
     return { ok: false, error: 'The clip runs past the end of the video.' };
   }
 
-  // The clip's size is only known once rendered, when the worker checks it
-  // against the quota; this just refuses when there's no room at all.
+  // Clips count against the uploader's quota. The clip's size is only known
+  // once rendered, when the worker checks it against the quota; this just
+  // refuses when there's no room at all.
   const [used, { total }] = await Promise.all([
-    storageUsed(prisma, user.id),
-    uploadLimits(prisma, user.id)
+    storageUsed(prisma, uploaderId),
+    uploadLimits(prisma, uploaderId)
   ]);
   if (used >= total) {
     return {
       ok: false,
-      error: 'Your storage is full. Delete some videos or clips first.'
+      error:
+        uploaderId === user.id
+          ? 'Your storage is full. Delete some videos or clips first.'
+          : 'The uploader’s storage is full.'
     };
   }
 
@@ -351,8 +364,9 @@ export async function deleteVideo(videoId: string): Promise<ActionResult> {
 }
 
 export async function retryProcessing(videoId: string): Promise<ActionResult> {
-  const user = await requireUser();
-  if (!(await requeue(user.id, videoId))) {
+  const access = await authorize(videoId);
+  if (!access) return notFound;
+  if (!(await requeue(access.uploaderId, videoId))) {
     return { ok: false, error: 'Only failed videos can be retried.' };
   }
   refresh();
@@ -363,12 +377,13 @@ export async function addTag(
   videoId: string,
   name: unknown
 ): Promise<ActionResult> {
-  const user = await authorize(videoId);
-  if (!user) return notFound;
+  const access = await authorize(videoId);
+  if (!access) return notFound;
   const parsed = tagName.safeParse(name);
   if (!parsed.success) return invalid(parsed.error);
 
-  await tagVideos(user.id, [videoId], parsed.data);
+  // Tags organize the uploader's library, so editors use the uploader's.
+  await tagVideos(access.uploaderId, [videoId], parsed.data);
   refresh();
   return { ok: true };
 }
@@ -377,12 +392,47 @@ export async function removeTag(
   videoId: string,
   tag: unknown
 ): Promise<ActionResult> {
-  const user = await authorize(videoId);
-  if (!user) return notFound;
+  const access = await authorize(videoId);
+  if (!access) return notFound;
   const parsed = tagId.safeParse(tag);
   if (!parsed.success) return invalid(parsed.error);
 
-  await untagVideos(user.id, [videoId], parsed.data);
+  await untagVideos(access.uploaderId, [videoId], parsed.data);
+  refresh();
+  return { ok: true };
+}
+
+// Only the uploader chooses which groups can edit. A group can be granted
+// when the uploader is in it (any group for admins); revoking always works.
+export async function setEditorGroup(
+  videoId: string,
+  group: unknown,
+  granted: boolean
+): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = groupId.safeParse(group);
+  if (!parsed.success) return invalid(parsed.error);
+  const video = await prisma.video.findFirst({
+    where: { id: videoId, uploaderId: user.id },
+    select: { id: true }
+  });
+  if (!video) return notFound;
+
+  if (granted) {
+    const allowed = await prisma.userGroup.findFirst({
+      where: { id: parsed.data, ...grantableGroupsWhere(user) },
+      select: { id: true }
+    });
+    if (!allowed) return { ok: false, error: 'Group not found.' };
+  }
+
+  const ref = { id: parsed.data };
+  await prisma.video.update({
+    where: { id: videoId },
+    data: {
+      editorGroups: granted ? { connect: ref } : { disconnect: ref }
+    }
+  });
   refresh();
   return { ok: true };
 }

@@ -260,6 +260,13 @@
   gap: 12px;
 }
 
+.groupList {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
 .hint {
   font-size: 0.8125rem;
   color: var(--muted);

@@ -8,12 +8,15 @@ import styles from './VideoCard.module.css';
 
 // With onToggleSelect, a checkbox sits over the thumbnail. It's a sibling of
 // the link rather than inside it, since interactive elements can't nest.
+// `byline` is a muted line under the title (e.g. who uploaded it).
 export function VideoCard({
   video,
+  byline,
   selected,
   onToggleSelect
 }: {
   video: VideoSummary;
+  byline?: string;
   selected?: boolean;
   onToggleSelect?: () => void;
 }) {
@@ -45,6 +48,7 @@ export function VideoCard({
           )}
         </div>
         <span className={styles.title}>{video.title}</span>
+        {byline && <span className={styles.byline}>{byline}</span>}
       </Link>
       <TagChips tags={video.tags.map((t) => t.tag)} />
       {onToggleSelect && (

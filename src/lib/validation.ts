@@ -158,6 +158,8 @@ export const userGroupInput = z.object({
 
 export type UserGroupInput = z.input<typeof userGroupInput>;
 
+export const groupId = z.number().int().positive();
+
 export const tagName = z
   .string()
   .trim()
@@ -183,7 +185,11 @@ export type LibrarySort = (typeof LIBRARY_SORTS)[number];
 
 // The library's URL search params. Anything malformed falls back to the
 // default rather than erroring, since these come from hand-editable URLs.
+export const LIBRARY_VIEWS = ['mine', 'shared'] as const;
+export type LibraryView = (typeof LIBRARY_VIEWS)[number];
+
 export const libraryQuery = z.object({
+  view: z.enum(LIBRARY_VIEWS).catch('mine').default('mine'),
   q: z.string().trim().max(200).catch('').default(''),
   sort: z.enum(LIBRARY_SORTS).catch('newest').default('newest'),
   status: z

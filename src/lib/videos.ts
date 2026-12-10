@@ -1,6 +1,27 @@
 import 'server-only';
+import type { Prisma } from '@/generated/prisma/client';
+import type { CurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { enqueueDeleteMedia, enqueueProcessVideo } from '@/lib/queue';
+
+// Videos the user may edit: their own uploads, and videos shared with a
+// group they're in. Deleting a video and choosing its groups stay with the
+// uploader.
+export function editableBy(userId: number) {
+  return {
+    OR: [
+      { uploaderId: userId },
+      { editorGroups: { some: { users: { some: { id: userId } } } } }
+    ]
+  } satisfies Prisma.VideoWhereInput;
+}
+
+// Groups an uploader may share a video with: their own, or any for admins.
+export function grantableGroupsWhere(user: CurrentUser) {
+  return (
+    user.role === 'ADMIN' ? {} : { users: { some: { id: user.id } } }
+  ) satisfies Prisma.UserGroupWhereInput;
+}
 
 // Shared by the video page and the library's bulk actions. Callers have
 // already checked the session; every query is scoped to `uploaderId`, so ids

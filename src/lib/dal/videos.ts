@@ -3,6 +3,7 @@ import type { Prisma } from '@/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 import { storageUsed } from '@/lib/storage';
 import type { LibraryQuery, LibrarySort } from '@/lib/validation';
+import { editableBy } from '@/lib/videos';
 
 // Not cached with 'use cache': the worker changes video status outside of
 // Next.js, where cache tags can't be invalidated.
@@ -40,26 +41,70 @@ const LIBRARY_ORDER: Record<LibrarySort, Prisma.VideoOrderByWithRelationInput> =
     size: { sizeBytes: 'desc' }
   };
 
-const EMPTY_QUERY: LibraryQuery = { q: '', sort: 'newest', tag: [] };
+const EMPTY_QUERY: LibraryQuery = {
+  view: 'mine',
+  q: '',
+  sort: 'newest',
+  tag: []
+};
 
-// Title and annotation text search, status and tag filters (a video must
-// have every selected tag).
-export function listVideos(uploaderId: number, query = EMPTY_QUERY) {
+// Title and annotation text search and the status filter.
+function searchWhere(query: LibraryQuery) {
   const contains = { contains: query.q, mode: 'insensitive' } as const;
+  return {
+    status: query.status,
+    ...(query.q && {
+      OR: [
+        { title: contains },
+        { videoAnnotations: { some: { note: contains } } }
+      ]
+    })
+  } satisfies Prisma.VideoWhereInput;
+}
+
+// The user's uploads, searched and filtered by tag (a video must have every
+// selected tag).
+export function listVideos(uploaderId: number, query = EMPTY_QUERY) {
   return prisma.video.findMany({
     where: {
       uploaderId,
-      status: query.status,
-      AND: query.tag.map((tagId) => ({ tags: { some: { tagId } } })),
-      ...(query.q && {
-        OR: [
-          { title: contains },
-          { videoAnnotations: { some: { note: contains } } }
-        ]
-      })
+      ...searchWhere(query),
+      AND: query.tag.map((tagId) => ({ tags: { some: { tagId } } }))
     },
     select: librarySelect,
     orderBy: [LIBRARY_ORDER[query.sort], { id: 'asc' }]
+  });
+}
+
+// Others' videos shared with the user's groups, by group. A video shared with
+// several of them appears under each. Tags are the uploader's, so the tag
+// filter doesn't apply.
+export async function listSharedVideos(userId: number, query = EMPTY_QUERY) {
+  const groups = await prisma.userGroup.findMany({
+    where: { users: { some: { id: userId } } },
+    select: {
+      id: true,
+      name: true,
+      videos: {
+        where: { uploaderId: { not: userId }, ...searchWhere(query) },
+        select: {
+          ...librarySelect,
+          uploader: { select: { name: true, email: true } }
+        },
+        orderBy: [LIBRARY_ORDER[query.sort], { id: 'asc' }]
+      }
+    },
+    orderBy: { name: 'asc' }
+  });
+  return groups.filter((group) => group.videos.length > 0);
+}
+
+export function countSharedVideos(userId: number) {
+  return prisma.video.count({
+    where: {
+      uploaderId: { not: userId },
+      editorGroups: { some: { users: { some: { id: userId } } } }
+    }
   });
 }
 
@@ -81,10 +126,11 @@ export async function listVideoTags(videoId: string) {
   return rows.map((row) => row.tag);
 }
 
-export function getVideo(id: string, uploaderId: number) {
+// The video if the user can edit it (see editableBy).
+export function getVideo(id: string, userId: number) {
   return prisma.video.findFirst({
-    where: { id, uploaderId },
-    select: videoSelect
+    where: { id, ...editableBy(userId) },
+    select: { ...videoSelect, uploaderId: true }
   });
 }
 
