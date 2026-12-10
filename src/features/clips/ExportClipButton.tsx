@@ -2,7 +2,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faScissors } from '@fortawesome/free-solid-svg-icons';
-import { useState, useTransition } from 'react';
+import { useCallback, useState, useTransition } from 'react';
 import { annotationEndMs } from '@/features/annotations/types';
 import { useAnnotations } from '@/features/annotations/AnnotationsProvider';
 import { usePausePoints } from '@/features/pause-points/PausePointsProvider';
@@ -85,14 +85,18 @@ export function ExportClipButton({
       }
     });
 
+  const toggleOpen = useCallback(() => setOpen((value) => !value), []);
+
   return (
     <div className={styles.export}>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggleOpen}
         aria-expanded={open}
         disabled={durationMs <= 0}
-        title={looped ? 'Export the loop as a clip' : 'Export the video as a clip'}
+        title={
+          looped ? 'Export the loop as a clip' : 'Export the video as a clip'
+        }
       >
         <FontAwesomeIcon icon={faScissors} /> Export clip
       </button>

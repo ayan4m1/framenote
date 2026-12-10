@@ -8,7 +8,7 @@ import {
   faUserShield
 } from '@fortawesome/free-solid-svg-icons';
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import styles from './AdminMenu.module.css';
 
 // Dropdown of admin pages. Closes on picking an item, outside click, or Escape.
@@ -16,6 +16,8 @@ export function AdminMenu() {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+
+  const toggleOpen = useCallback(() => setOpen((value) => !value), []);
 
   useEffect(() => {
     if (!open) return;
@@ -40,7 +42,7 @@ export function AdminMenu() {
         className={styles.toggle}
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggleOpen}
       >
         <FontAwesomeIcon icon={faUserShield} /> Admin
         <FontAwesomeIcon icon={faChevronDown} className={styles.chevron} />

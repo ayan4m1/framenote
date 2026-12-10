@@ -2,7 +2,7 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
-import { useId, useState, type ReactNode } from 'react';
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import styles from './Accordion.module.css';
 
 // A heading that slides its content open and closed. Starts closed.
@@ -17,6 +17,7 @@ export function Accordion({
 }) {
   const [open, setOpen] = useState(false);
   const contentId = useId();
+  const toggleOpen = useCallback(() => setOpen((value) => !value), []);
 
   return (
     <>
@@ -26,7 +27,7 @@ export function Accordion({
           className={styles.toggle}
           aria-expanded={open}
           aria-controls={contentId}
-          onClick={() => setOpen((value) => !value)}
+          onClick={toggleOpen}
         >
           {heading}
           <FontAwesomeIcon icon={faChevronDown} className={styles.chevron} />

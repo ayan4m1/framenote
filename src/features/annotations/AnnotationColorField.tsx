@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { HexColorInput, HexColorPicker } from 'react-colorful';
 import styles from './annotations.module.css';
 
@@ -21,6 +21,7 @@ export function AnnotationColorField({
 }) {
   const [open, setOpen] = useState(false);
   const change = (hex: string) => onChange(toLongHex(hex).toLowerCase());
+  const toggleOpen = useCallback(() => setOpen((value) => !value), []);
 
   return (
     <div className={styles.colorField}>
@@ -32,7 +33,7 @@ export function AnnotationColorField({
           style={{ background: value }}
           aria-expanded={open}
           aria-label={`Color ${value}, click to change`}
-          onClick={() => setOpen(!open)}
+          onClick={toggleOpen}
         />
         <code>{value}</code>
       </div>
