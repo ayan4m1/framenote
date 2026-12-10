@@ -1,4 +1,4 @@
-// Default largest upload, in bytes; UserGroup.maxUploadSize overrides it.
+// Default largest upload, in bytes; LimitGroup.maxUploadSize overrides it.
 // Server-only: read per request. Set in .env (see .env.default).
 export function maxUploadSize() {
   const value = Number(process.env.MAX_UPLOAD_SIZE);
@@ -8,7 +8,7 @@ export function maxUploadSize() {
   return value;
 }
 
-// Largest upload tusd accepts at all (its -max-size), so the most a group's
+// Largest upload tusd accepts at all (its -max-size), so the most a limit group's
 // per-file limit can be raised to. Server-only: read per request. Defaults to
 // MAX_UPLOAD_SIZE, matching docker-compose.yml.
 export function uploadSizeCap() {
@@ -25,7 +25,7 @@ export function uploadSizeCap() {
 }
 
 // Default total bytes of uploads one user may store at once;
-// UserGroup.maxTotalUploadSize overrides it. Server-only: read per request.
+// LimitGroup.maxTotalUploadSize overrides it. Server-only: read per request.
 // Defaults to 2 GB, matching docker-compose.yml.
 export function maxUserUploadSize() {
   const raw = process.env.MAX_USER_UPLOAD_SIZE;

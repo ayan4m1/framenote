@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/auth';
 import { getGroup } from '@/lib/dal/groups';
-import { maxUploadSize, maxUserUploadSize, uploadSizeCap } from '@/lib/uploads';
 import {
   addGroupMember,
   deleteGroup,
@@ -12,8 +11,8 @@ import {
   updateGroup
 } from '../actions';
 import { GroupForm } from '../_components/GroupForm';
-import { DeleteGroupButton } from './_components/DeleteGroupButton';
-import { GroupMembers } from './_components/GroupMembers';
+import { DeleteGroupButton } from '../../_components/DeleteGroupButton';
+import { GroupMembers } from '../../_components/GroupMembers';
 import styles from '../../admin.module.css';
 
 export const metadata: Metadata = { title: 'Group · Framenote' };
@@ -45,20 +44,16 @@ async function GroupDetail({
       </Link>
       <div className={styles.header}>
         <h1>{group.name}</h1>
-        <DeleteGroupButton action={deleteGroup.bind(null, group.id)} />
+        <DeleteGroupButton
+          noun="group"
+          consequence="Its members will lose edit access to videos shared with it."
+          action={deleteGroup.bind(null, group.id)}
+        />
       </div>
 
       <section className={styles.section}>
         <h2>Settings</h2>
-        <GroupForm
-          group={group}
-          defaults={{
-            perFile: maxUploadSize(),
-            total: maxUserUploadSize(),
-            cap: uploadSizeCap()
-          }}
-          save={updateGroup.bind(null, group.id)}
-        />
+        <GroupForm group={group} save={updateGroup.bind(null, group.id)} />
       </section>
 
       <section className={styles.section}>

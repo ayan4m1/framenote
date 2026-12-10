@@ -33,14 +33,25 @@ model User {
   videoClips             VideoClip[]
   shareLinks             ShareLink[]
   groups                 UserGroup[]
+  limitGroups            LimitGroup[]
   tags                   Tag[]
 }
 
-// Admin-managed set of users. A null limit inherits the application default
-// (MAX_UPLOAD_SIZE / MAX_USER_UPLOAD_SIZE); a user in several groups gets the
-// largest override among them (see src/lib/uploads.ts). Members can edit the
-// group's `videos` (see editableBy in src/lib/videos.ts).
+// Admin-managed set of users. Members can edit the group's `videos` (see
+// editableBy in src/lib/videos.ts).
 model UserGroup {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  users     User[]
+  videos    Video[]
+}
+
+// Admin-managed set of users sharing upload limits. A null limit inherits the
+// application default (MAX_UPLOAD_SIZE / MAX_USER_UPLOAD_SIZE); a user in
+// several limit groups gets the largest override among them (see
+// src/lib/storage.ts).
+model LimitGroup {
   id                 Int      @id @default(autoincrement())
   name               String   @unique
   // Largest single upload, in bytes. Can't exceed tusd's -max-size.
@@ -49,7 +60,6 @@ model UserGroup {
   maxTotalUploadSize BigInt?
   createdAt          DateTime @default(now())
   users              User[]
-  videos             Video[]
 }
 
 enum VideoStatus {

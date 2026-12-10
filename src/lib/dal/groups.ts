@@ -3,51 +3,34 @@ import type { CurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { grantableGroupsWhere } from '@/lib/videos';
 
-// Limits become plain numbers (bytes) so they can be passed to client
-// components; null means the group uses the application default.
-const toBytes = (value: bigint | null) =>
-  value === null ? null : Number(value);
-
 export async function listGroups() {
   const groups = await prisma.userGroup.findMany({
     select: {
       id: true,
       name: true,
-      maxUploadSize: true,
-      maxTotalUploadSize: true,
-      _count: { select: { users: true } }
+      _count: { select: { users: true, videos: true } }
     },
     orderBy: { name: 'asc' }
   });
   return groups.map(({ _count, ...group }) => ({
     ...group,
-    maxUploadSize: toBytes(group.maxUploadSize),
-    maxTotalUploadSize: toBytes(group.maxTotalUploadSize),
-    memberCount: _count.users
+    memberCount: _count.users,
+    videoCount: _count.videos
   }));
 }
 
-export async function getGroup(id: number) {
-  const group = await prisma.userGroup.findUnique({
+export function getGroup(id: number) {
+  return prisma.userGroup.findUnique({
     where: { id },
     select: {
       id: true,
       name: true,
-      maxUploadSize: true,
-      maxTotalUploadSize: true,
       users: {
         select: { id: true, email: true, name: true },
         orderBy: { email: 'asc' }
       }
     }
   });
-  return (
-    group && {
-      ...group,
-      maxUploadSize: toBytes(group.maxUploadSize),
-      maxTotalUploadSize: toBytes(group.maxTotalUploadSize)
-    }
-  );
 }
 
 // Groups the uploader can let edit a video, plus any already granted (which
@@ -77,10 +60,6 @@ export async function listVideoEditorGroups(
   }));
 }
 
-export type GroupSummary = Awaited<ReturnType<typeof listGroups>>[number];
-export type GroupMember = NonNullable<
-  Awaited<ReturnType<typeof getGroup>>
->['users'][number];
 export type VideoEditorGroup = Awaited<
   ReturnType<typeof listVideoEditorGroups>
 >[number];

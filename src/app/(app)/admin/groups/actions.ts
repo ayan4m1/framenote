@@ -6,7 +6,6 @@ import { Prisma } from '@/generated/prisma/client';
 import type { ActionResult } from '@/lib/action-result';
 import { requireUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { formatBytes, uploadSizeCap } from '@/lib/uploads';
 import {
   emailInput,
   userGroupInput,
@@ -40,9 +39,7 @@ async function write(run: () => Promise<unknown>): Promise<ActionResult> {
     await run();
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
-        return groupExists;
-      }
+      if (error.code === 'P2002') return groupExists;
       if (error.code === 'P2025') return groupNotFound;
     }
     throw error;
@@ -51,41 +48,13 @@ async function write(run: () => Promise<unknown>): Promise<ActionResult> {
   return { ok: true };
 }
 
-const MB = 1000 ** 2;
-const toBytes = (mb: number | null) =>
-  mb === null ? null : BigInt(Math.max(1, Math.round(mb * MB)));
-
-function parseGroup(input: unknown) {
-  const parsed = userGroupInput.safeParse(input);
-  if (!parsed.success) return { error: invalid(parsed.error) };
-  const { name, maxUploadSizeMb, maxTotalUploadSizeMb } = parsed.data;
-
-  // tusd rejects anything over its cap before the app sees it.
-  const ceiling = uploadSizeCap();
-  if (maxUploadSizeMb !== null && maxUploadSizeMb * MB > ceiling) {
-    return {
-      error: {
-        ok: false,
-        error: `Per-file limit can't exceed the server's ${formatBytes(ceiling)} upload cap.`
-      } satisfies ActionResult
-    };
-  }
-  return {
-    data: {
-      name,
-      maxUploadSize: toBytes(maxUploadSizeMb),
-      maxTotalUploadSize: toBytes(maxTotalUploadSizeMb)
-    }
-  };
-}
-
 export async function createGroup(
   input: UserGroupInput
 ): Promise<ActionResult> {
   if (!(await isAdmin())) return forbidden;
-  const { data, error } = parseGroup(input);
-  if (!data) return error;
-  return write(() => prisma.userGroup.create({ data }));
+  const parsed = userGroupInput.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  return write(() => prisma.userGroup.create({ data: parsed.data }));
 }
 
 export async function updateGroup(
@@ -93,14 +62,16 @@ export async function updateGroup(
   input: UserGroupInput
 ): Promise<ActionResult> {
   if (!(await isAdmin())) return forbidden;
-  const { data, error } = parseGroup(input);
-  if (!data) return error;
-  return write(() => prisma.userGroup.update({ where: { id: groupId }, data }));
+  const parsed = userGroupInput.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+  return write(() =>
+    prisma.userGroup.update({ where: { id: groupId }, data: parsed.data })
+  );
 }
 
 export async function deleteGroup(groupId: number): Promise<ActionResult> {
   if (!(await isAdmin())) return forbidden;
-  // Memberships cascade; the users themselves are untouched.
+  // Memberships and video shares cascade; users and videos are untouched.
   await prisma.userGroup.deleteMany({ where: { id: groupId } });
   redirect('/admin/groups');
 }

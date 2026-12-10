@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faChevronDown,
   faUser,
+  faUserGroup,
   faUsers,
   faUserShield
 } from '@fortawesome/free-solid-svg-icons';
@@ -49,7 +50,10 @@ export function AdminMenu() {
       </button>
       <div id={menuId} className={styles.menu} hidden={!open}>
         <Link href="/admin/groups" onClick={() => setOpen(false)}>
-          <FontAwesomeIcon icon={faUsers} /> Groups
+          <FontAwesomeIcon icon={faUserGroup} /> Groups
+        </Link>
+        <Link href="/admin/limit-groups" onClick={() => setOpen(false)}>
+          <FontAwesomeIcon icon={faUsers} /> Limit Groups
         </Link>
         <Link href="/admin/users" onClick={() => setOpen(false)}>
           <FontAwesomeIcon icon={faUser} /> Users

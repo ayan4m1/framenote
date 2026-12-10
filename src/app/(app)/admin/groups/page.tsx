@@ -3,12 +3,6 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/auth';
 import { listGroups } from '@/lib/dal/groups';
-import {
-  formatBytes,
-  maxUploadSize,
-  maxUserUploadSize,
-  uploadSizeCap
-} from '@/lib/uploads';
 import { createGroup } from './actions';
 import { GroupForm } from './_components/GroupForm';
 import appStyles from '../../app.module.css';
@@ -24,17 +18,9 @@ export default function GroupsPage() {
   );
 }
 
-const formatLimit = (bytes: number | null) =>
-  bytes === null ? 'Default' : formatBytes(bytes);
-
 async function Groups() {
   await requireAdmin();
   const groups = await listGroups();
-  const defaults = {
-    perFile: maxUploadSize(),
-    total: maxUserUploadSize(),
-    cap: uploadSizeCap()
-  };
 
   return (
     <>
@@ -42,20 +28,15 @@ async function Groups() {
 
       <section className={styles.section}>
         {groups.length === 0 ? (
-          <p className={styles.hint}>
-            No groups yet. Every user has the default limits:{' '}
-            {formatBytes(defaults.perFile)} per file and{' '}
-            {formatBytes(defaults.total)} in total.
-          </p>
+          <p className={styles.hint}>No groups yet.</p>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Per-file limit</th>
-                  <th>Total limit</th>
                   <th>Members</th>
+                  <th>Shared videos</th>
                 </tr>
               </thead>
               <tbody>
@@ -66,9 +47,8 @@ async function Groups() {
                         {group.name}
                       </Link>
                     </td>
-                    <td>{formatLimit(group.maxUploadSize)}</td>
-                    <td>{formatLimit(group.maxTotalUploadSize)}</td>
                     <td>{group.memberCount}</td>
+                    <td>{group.videoCount}</td>
                   </tr>
                 ))}
               </tbody>
@@ -79,7 +59,7 @@ async function Groups() {
 
       <section className={styles.section}>
         <h2>New group</h2>
-        <GroupForm defaults={defaults} save={createGroup} />
+        <GroupForm save={createGroup} />
       </section>
     </>
   );

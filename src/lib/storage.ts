@@ -5,10 +5,10 @@ import { maxUploadSize, maxUserUploadSize } from '@/lib/uploads';
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-// The user's groups override the env defaults; with several groups the
+// The user's limit groups override the env defaults; with several groups the
 // largest override wins. _max skips groups that leave a limit null.
 export async function uploadLimits(db: Db, userId: number) {
-  const { _max } = await db.userGroup.aggregate({
+  const { _max } = await db.limitGroup.aggregate({
     where: { users: { some: { id: userId } } },
     _max: { maxUploadSize: true, maxTotalUploadSize: true }
   });

@@ -4,15 +4,17 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faUserMinus, faUserPlus } from '@fortawesome/free-solid-svg-icons';
 import { useState, useTransition, type FormEvent } from 'react';
 import type { ActionResult } from '@/lib/action-result';
-import type { GroupMember } from '@/lib/dal/groups';
-import styles from '../../../admin.module.css';
+import styles from '../admin.module.css';
 
+type Member = { id: number; email: string; name: string | null };
+
+// Shared by the group and limit group pages.
 export function GroupMembers({
   members,
   add,
   remove
 }: {
-  members: GroupMember[];
+  members: Member[];
   add: (email: string) => Promise<ActionResult>;
   remove: (userId: number) => Promise<ActionResult>;
 }) {

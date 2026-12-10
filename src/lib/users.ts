@@ -17,7 +17,10 @@ export async function createUser(
 ): Promise<CreateUserResult> {
   const parsed = newUserInput.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid input.' };
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? 'Invalid input.'
+    };
   }
   const { email, name, password } = parsed.data;
 

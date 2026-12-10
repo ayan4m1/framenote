@@ -24,7 +24,11 @@ function ipv6Network(ip: string) {
 // Next.js server recorded.
 export async function clientIp() {
   const forwarded = (await headers()).get('x-forwarded-for');
-  const ip = forwarded?.split(',').at(-1)?.trim().replace(/^::ffff:/, '');
+  const ip = forwarded
+    ?.split(',')
+    .at(-1)
+    ?.trim()
+    .replace(/^::ffff:/, '');
   if (!ip) return 'unknown';
   return isIPv6(ip) ? ipv6Network(ip.split('%')[0]) : ip;
 }

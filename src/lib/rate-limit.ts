@@ -9,8 +9,13 @@ export type HitResult = { allowed: boolean; retryAfterMs: number };
 // Counts one attempt against `key`. A single upsert both resets an expired
 // window and increments, so concurrent requests can't slip past the limit.
 // Times are UTC to match how Prisma stores DateTime columns.
-export async function hit(key: string, { limit, windowMs }: Limit): Promise<HitResult> {
-  const [row] = await prisma.$queryRaw<{ count: number; retryAfterMs: number }[]>`
+export async function hit(
+  key: string,
+  { limit, windowMs }: Limit
+): Promise<HitResult> {
+  const [row] = await prisma.$queryRaw<
+    { count: number; retryAfterMs: number }[]
+  >`
     INSERT INTO "RateLimit" ("key", "count", "resetAt")
     VALUES (
       ${key},
