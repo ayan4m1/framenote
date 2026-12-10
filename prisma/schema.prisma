@@ -32,19 +32,27 @@ model User {
   videoTimeRescales      VideoTimeRescale[]
   videoClips             VideoClip[]
   shareLinks             ShareLink[]
-  groups                 UserGroup[]
+  // Named so the join table keeps its original name (_UserToUserGroup).
+  groups                 UserGroup[]        @relation("UserToUserGroup")
+  ownedGroups            UserGroup[]        @relation("OwnedUserGroups")
   limitGroups            LimitGroup[]
   tags                   Tag[]
 }
 
-// Admin-managed set of users. Members can edit the group's `videos` (see
-// editableBy in src/lib/videos.ts).
+// Set of users created by an admin or by its `owner`, who manages it from
+// /groups. Members can edit the group's `videos` (see editableBy in
+// src/lib/videos.ts).
 model UserGroup {
   id        Int      @id @default(autoincrement())
   name      String   @unique
+  // Null for groups created by an admin, or whose owner was deleted.
+  owner     User?    @relation("OwnedUserGroups", fields: [ownerId], references: [id], onDelete: SetNull)
+  ownerId   Int?
   createdAt DateTime @default(now())
-  users     User[]
+  users     User[]   @relation("UserToUserGroup")
   videos    Video[]
+
+  @@index([ownerId])
 }
 
 // Admin-managed set of users sharing upload limits. A null limit inherits the

@@ -7,7 +7,7 @@ import type { UserRole } from '@/generated/prisma/enums';
 import type { ActionResult } from '@/lib/action-result';
 import type { UserSummary } from '@/lib/dal/users';
 import { UserRow } from './UserRow';
-import styles from '../../admin.module.css';
+import styles from '../../../manage.module.css';
 
 export function UsersTable({
   users,

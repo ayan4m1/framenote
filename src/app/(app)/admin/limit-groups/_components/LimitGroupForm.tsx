@@ -6,7 +6,7 @@ import { useState, useTransition, type FormEvent } from 'react';
 import type { ActionResult } from '@/lib/action-result';
 import { formatBytes } from '@/lib/uploads';
 import type { LimitGroupInput } from '@/lib/validation';
-import styles from '../../admin.module.css';
+import styles from '../../../manage.module.css';
 
 const MB = 1000 ** 2;
 

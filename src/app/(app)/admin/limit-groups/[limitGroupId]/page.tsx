@@ -12,9 +12,9 @@ import {
   updateLimitGroup
 } from '../actions';
 import { LimitGroupForm } from '../_components/LimitGroupForm';
-import { DeleteGroupButton } from '../../_components/DeleteGroupButton';
-import { GroupMembers } from '../../_components/GroupMembers';
-import styles from '../../admin.module.css';
+import { DeleteGroupButton } from '../../../_components/DeleteGroupButton';
+import { GroupMembers } from '../../../_components/GroupMembers';
+import styles from '../../../manage.module.css';
 
 export const metadata: Metadata = { title: 'Limit Group · Framenote' };
 

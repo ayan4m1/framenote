@@ -4,9 +4,9 @@ import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/auth';
 import { listGroups } from '@/lib/dal/groups';
 import { createGroup } from './actions';
-import { GroupForm } from './_components/GroupForm';
+import { GroupForm } from '../../_components/GroupForm';
 import appStyles from '../../app.module.css';
-import styles from '../admin.module.css';
+import styles from '../../manage.module.css';
 
 export const metadata: Metadata = { title: 'Groups · Framenote' };
 

@@ -12,7 +12,7 @@ import {
 import { createLimitGroup } from './actions';
 import { LimitGroupForm } from './_components/LimitGroupForm';
 import appStyles from '../../app.module.css';
-import styles from '../admin.module.css';
+import styles from '../../manage.module.css';
 
 export const metadata: Metadata = { title: 'Limit Groups · Framenote' };
 

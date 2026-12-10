@@ -11,7 +11,7 @@ import { useState, useTransition, type FormEvent } from 'react';
 import type { UserRole } from '@/generated/prisma/enums';
 import type { ActionResult } from '@/lib/action-result';
 import type { UserSummary } from '@/lib/dal/users';
-import styles from '../../admin.module.css';
+import styles from '../../../manage.module.css';
 
 const COLUMNS = 6;
 

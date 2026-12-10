@@ -5,7 +5,7 @@ import { faFloppyDisk, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { useState, useTransition, type FormEvent } from 'react';
 import type { ActionResult } from '@/lib/action-result';
 import type { UserGroupInput } from '@/lib/validation';
-import styles from '../../admin.module.css';
+import styles from '../manage.module.css';
 
 export function GroupForm({
   group,

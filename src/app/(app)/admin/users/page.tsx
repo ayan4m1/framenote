@@ -11,7 +11,7 @@ import {
 import { NewUserForm } from './_components/NewUserForm';
 import { UsersTable } from './_components/UsersTable';
 import appStyles from '../../app.module.css';
-import styles from '../admin.module.css';
+import styles from '../../manage.module.css';
 
 export const metadata: Metadata = { title: 'Users · Framenote' };
 

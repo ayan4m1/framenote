@@ -2,7 +2,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faFilm,
   faPhotoFilm,
-  faUpload
+  faUpload,
+  faUserGroup
 } from '@fortawesome/free-solid-svg-icons';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -22,6 +23,9 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
           </Link>
           <Link href="/upload">
             <FontAwesomeIcon icon={faUpload} /> Upload
+          </Link>
+          <Link href="/groups">
+            <FontAwesomeIcon icon={faUserGroup} /> Groups
           </Link>
         </nav>
         <Suspense>

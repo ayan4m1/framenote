@@ -6,7 +6,7 @@ import { useState, useTransition, type FormEvent } from 'react';
 import type { UserRole } from '@/generated/prisma/enums';
 import type { ActionResult } from '@/lib/action-result';
 import type { NewUserInput } from '@/lib/validation';
-import styles from '../../admin.module.css';
+import styles from '../../../manage.module.css';
 
 // Adds an account with a chosen role.
 export function NewUserForm({
