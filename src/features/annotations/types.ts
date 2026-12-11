@@ -15,9 +15,13 @@ export type Annotation = {
 
 export type AnnotationDraft = Omit<Annotation, 'id' | 'note' | 'pending'>;
 
-// startMs and endMs change together (see annotationPatch in validation.ts).
+// startMs and endMs change together, as do x, y, width and height (see
+// annotationPatch in validation.ts).
 export type AnnotationPatch = Partial<
-  Pick<Annotation, 'note' | 'color' | 'startMs' | 'endMs'>
+  Pick<
+    Annotation,
+    'note' | 'color' | 'startMs' | 'endMs' | 'x' | 'y' | 'width' | 'height'
+  >
 >;
 
 // Matches the column default in prisma/schema.prisma and --annotation.

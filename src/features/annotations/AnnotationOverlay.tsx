@@ -21,6 +21,47 @@ export const DEFAULT_DURATION_MS = 3000;
 
 type Drag = { x0: number; y0: number; x1: number; y1: number; startMs: number };
 
+type Box = { x: number; y: number; width: number; height: number };
+
+// What a pointer-down on a saved box grabbed: the body moves it, the right
+// and bottom borders (and their shared corner) resize it.
+type Grip = 'move' | 'right' | 'bottom' | 'corner';
+
+// An existing box being moved or resized. `grabX`/`grabY` is where the
+// pointer went down; `box` is its current (unsaved) position and size.
+type Move = {
+  id: number;
+  grip: Grip;
+  grabX: number;
+  grabY: number;
+  origin: Box;
+  box: Box;
+  moved: boolean;
+};
+
+function dragBox({ grip, origin }: Move, dx: number, dy: number): Box {
+  const clamp = (n: number, min: number, max: number) =>
+    Math.min(max, Math.max(min, n));
+  if (grip === 'move') {
+    return {
+      ...origin,
+      x: clamp(origin.x + dx, 0, 1 - origin.width),
+      y: clamp(origin.y + dy, 0, 1 - origin.height)
+    };
+  }
+  const resizeX = grip === 'right' || grip === 'corner';
+  const resizeY = grip === 'bottom' || grip === 'corner';
+  return {
+    ...origin,
+    width: resizeX
+      ? clamp(origin.width + dx, MIN_BOX, 1 - origin.x)
+      : origin.width,
+    height: resizeY
+      ? clamp(origin.height + dy, MIN_BOX, 1 - origin.y)
+      : origin.height
+  };
+}
+
 function toRect({ x0, y0, x1, y1 }: Drag) {
   return {
     x: Math.min(x0, x1),
@@ -30,10 +71,7 @@ function toRect({ x0, y0, x1, y1 }: Drag) {
   };
 }
 
-function boxStyle(
-  box: { x: number; y: number; width: number; height: number },
-  color = DEFAULT_ANNOTATION_COLOR
-) {
+function boxStyle(box: Box, color = DEFAULT_ANNOTATION_COLOR) {
   return {
     left: `${box.x * 100}%`,
     top: `${box.y * 100}%`,
@@ -55,10 +93,14 @@ export function AnnotationOverlay() {
     select,
     draft,
     setDraft,
-    colorOf
+    colorOf,
+    update
   } = useAnnotations();
   const overlay = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [move, setMove] = useState<Move | null>(null);
+  // Set when a move ends so the click that follows doesn't toggle selection.
+  const justMoved = useRef(false);
 
   const pointAt = (event: PointerEvent) => {
     const rect = overlay.current!.getBoundingClientRect();
@@ -116,22 +158,96 @@ export function AnnotationOverlay() {
         setDraft(next);
       }}
     >
-      {visible.map((annotation) => (
-        <button
-          key={annotation.id}
-          type="button"
-          className={styles.box}
-          data-selected={annotation.id === selectedId || undefined}
-          data-pending={annotation.pending || undefined}
-          style={boxStyle(annotation, colorOf(annotation))}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={() =>
-            select(annotation.id === selectedId ? null : annotation.id)
-          }
-        >
-          <span className={styles.boxLabel}>{annotation.note}</span>
-        </button>
-      ))}
+      {visible.map((annotation) => {
+        const moving = move?.id === annotation.id ? move : null;
+        const editable = !readOnly && !annotation.pending;
+        return (
+          <button
+            key={annotation.id}
+            type="button"
+            className={styles.box}
+            data-selected={annotation.id === selectedId || undefined}
+            data-pending={annotation.pending || undefined}
+            data-grip={moving?.grip}
+            style={boxStyle(
+              moving ? moving.box : annotation,
+              colorOf(annotation)
+            )}
+            onPointerDown={(event) => {
+              event.stopPropagation();
+              justMoved.current = false;
+              if (event.button !== 0 || !editable) {
+                return;
+              }
+              const { x, y } = pointAt(event);
+              const handle = (event.target as HTMLElement).closest<HTMLElement>(
+                '[data-handle]'
+              );
+              const origin = {
+                x: annotation.x,
+                y: annotation.y,
+                width: annotation.width,
+                height: annotation.height
+              };
+              event.currentTarget.setPointerCapture(event.pointerId);
+              setMove({
+                id: annotation.id,
+                grip: (handle?.dataset.handle as Grip | undefined) ?? 'move',
+                grabX: x,
+                grabY: y,
+                origin,
+                box: origin,
+                moved: false
+              });
+            }}
+            onPointerMove={(event) => {
+              if (!moving) {
+                return;
+              }
+              const { x, y } = pointAt(event);
+              const dx = x - moving.grabX;
+              const dy = y - moving.grabY;
+              const moved =
+                moving.moved ||
+                Math.abs(dx) > MIN_BOX ||
+                Math.abs(dy) > MIN_BOX;
+              if (!moved) {
+                return;
+              }
+              pause();
+              setMove({ ...moving, box: dragBox(moving, dx, dy), moved });
+            }}
+            onPointerUp={() => {
+              if (!moving) {
+                return;
+              }
+              setMove(null);
+              if (!moving.moved) {
+                return;
+              }
+              justMoved.current = true;
+              update(annotation.id, moving.box);
+            }}
+            onPointerCancel={() => setMove(null)}
+            onClick={() => {
+              if (justMoved.current) {
+                justMoved.current = false;
+                return;
+              }
+              select(annotation.id === selectedId ? null : annotation.id);
+            }}
+          >
+            <span className={styles.boxLabel}>{annotation.note}</span>
+            {editable && (
+              <>
+                <span className={styles.handle} data-handle="right" />
+                <span className={styles.handle} data-handle="bottom" />
+                <span className={styles.handle} data-handle="corner" />
+              </>
+            )}
+          </button>
+        );
+      })}
       {haltedAtMs !== null && !drag && !draft && (
         <div className={styles.halted}>
           <FontAwesomeIcon icon={faPause} /> Paused · click to continue

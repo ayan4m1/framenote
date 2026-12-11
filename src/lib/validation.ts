@@ -15,13 +15,18 @@ export const annotationColor = z
 
 const annotationMs = z.number().int().min(0);
 
-// startMs and endMs come together so the end can be checked against the start.
+// startMs and endMs come together so the end can be checked against the start,
+// and the box fields come together so it can be checked against the frame.
 export const annotationPatch = z
   .object({
     note: annotationNote,
     color: annotationColor,
     startMs: annotationMs,
-    endMs: annotationMs.nullable()
+    endMs: annotationMs.nullable(),
+    x: unit,
+    y: unit,
+    width: unit,
+    height: unit
   })
   .partial()
   .refine((p) => (p.startMs === undefined) === (p.endMs === undefined), {
@@ -33,6 +38,19 @@ export const annotationPatch = z
       message: 'End must be after start',
       path: ['endMs']
     }
+  )
+  .refine(
+    (p) => {
+      const set = [p.x, p.y, p.width, p.height].filter((n) => n !== undefined);
+      return set.length === 0 || set.length === 4;
+    },
+    { message: 'Box position and size must be set together' }
+  )
+  .refine(
+    (p) =>
+      p.x === undefined ||
+      (p.x + p.width! <= 1.0001 && p.y! + p.height! <= 1.0001),
+    { message: 'Box must be inside the frame' }
   );
 
 export const annotationInput = z

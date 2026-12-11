@@ -51,6 +51,54 @@
   cursor: pointer;
 }
 
+/* Saved boxes can be dragged to a new spot. */
+.overlay:not([data-readonly]) .box:not([data-pending], [data-draft]) {
+  cursor: move;
+}
+
+/* Invisible strips straddling the right and bottom borders (and the corner
+   they share) that resize the box. */
+.handle {
+  position: absolute;
+}
+
+.handle[data-handle='right'] {
+  top: 0;
+  right: -6px;
+  bottom: 0;
+  width: 10px;
+  cursor: ew-resize;
+}
+
+.handle[data-handle='bottom'] {
+  right: 0;
+  bottom: -6px;
+  left: 0;
+  height: 10px;
+  cursor: ns-resize;
+}
+
+.handle[data-handle='corner'] {
+  right: -7px;
+  bottom: -7px;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+}
+
+/* Keep the grip's cursor while dragging, even if the pointer outruns it. */
+.box[data-grip='right'] {
+  cursor: ew-resize !important;
+}
+
+.box[data-grip='bottom'] {
+  cursor: ns-resize !important;
+}
+
+.box[data-grip='corner'] {
+  cursor: nwse-resize !important;
+}
+
 .box[data-selected] {
   border-width: 3px;
   background: color-mix(
