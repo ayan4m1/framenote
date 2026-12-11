@@ -13,6 +13,7 @@ import {
 import { GroupForm } from '../../../_components/GroupForm';
 import { DeleteGroupButton } from '../../../_components/DeleteGroupButton';
 import { GroupMembers } from '../../../_components/GroupMembers';
+import { searchUsers } from '../../users/actions';
 import styles from '../../../manage.module.css';
 
 export const metadata: Metadata = { title: 'Group · Framenote' };
@@ -64,6 +65,7 @@ async function GroupDetail({
           members={group.users}
           add={addGroupMember.bind(null, group.id)}
           remove={removeGroupMember.bind(null, group.id)}
+          suggest={searchUsers}
         />
       </section>
     </>

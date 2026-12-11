@@ -2,27 +2,58 @@
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faUserMinus, faUserPlus } from '@fortawesome/free-solid-svg-icons';
-import { useState, useTransition, type FormEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent
+} from 'react';
 import type { ActionResult } from '@/lib/action-result';
 import styles from '../manage.module.css';
 
 type Member = { id: number; email: string; name: string | null };
+type Suggestion = { email: string; name: string | null };
 
 // Shared by the group and limit group pages. Without `add` and `remove` the
 // list is read-only. The owner, if given, is labeled and can't be removed.
+// `suggest` enables email autocomplete; only pass it on admin pages.
 export function GroupMembers({
   members,
   ownerId,
   add,
-  remove
+  remove,
+  suggest
 }: {
   members: Member[];
   ownerId?: number | null;
   add?: (email: string) => Promise<ActionResult>;
   remove?: (userId: number) => Promise<ActionResult>;
+  suggest?: (query: string) => Promise<Suggestion[]>;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const latestQuery = useRef('');
+  const listId = useId();
+
+  // Debounced; responses for stale queries are dropped.
+  useEffect(() => {
+    const term = query.trim();
+    latestQuery.current = term;
+    if (!suggest || !term) {
+      return;
+    }
+    const timer = setTimeout(async () => {
+      const results = await suggest(term);
+      if (latestQuery.current === term) {
+        setSuggestions(results);
+      }
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [query, suggest]);
 
   const run = (write: () => Promise<ActionResult>, onSuccess?: () => void) =>
     startTransition(async () => {
@@ -42,7 +73,11 @@ export function GroupMembers({
     }
     run(
       () => add(email),
-      () => form.reset()
+      () => {
+        form.reset();
+        setQuery('');
+        setSuggestions([]);
+      }
     );
   }
 
@@ -56,7 +91,19 @@ export function GroupMembers({
             placeholder="user@example.com"
             aria-label="Member email"
             required
+            list={suggest ? listId : undefined}
+            autoComplete={suggest ? 'off' : undefined}
+            onChange={(event) => setQuery(event.target.value)}
           />
+          {suggest && (
+            <datalist id={listId}>
+              {(query.trim() ? suggestions : []).map((user) => (
+                <option key={user.email} value={user.email}>
+                  {user.name ?? undefined}
+                </option>
+              ))}
+            </datalist>
+          )}
           <button type="submit" disabled={pending}>
             <FontAwesomeIcon icon={faUserPlus} /> Add member
           </button>

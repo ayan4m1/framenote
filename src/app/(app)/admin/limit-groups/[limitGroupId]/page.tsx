@@ -14,6 +14,7 @@ import {
 import { LimitGroupForm } from '../_components/LimitGroupForm';
 import { DeleteGroupButton } from '../../../_components/DeleteGroupButton';
 import { GroupMembers } from '../../../_components/GroupMembers';
+import { searchUsers } from '../../users/actions';
 import styles from '../../../manage.module.css';
 
 export const metadata: Metadata = { title: 'Limit Group · Framenote' };
@@ -73,6 +74,7 @@ async function LimitGroupDetail({
           members={group.users}
           add={addLimitGroupMember.bind(null, group.id)}
           remove={removeLimitGroupMember.bind(null, group.id)}
+          suggest={searchUsers}
         />
       </section>
     </>

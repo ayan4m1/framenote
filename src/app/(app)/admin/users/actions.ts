@@ -30,6 +30,31 @@ function invalid(error: { issues: { message: string }[] }): ActionResult {
   return { ok: false, error: error.issues[0]?.message ?? 'Invalid input.' };
 }
 
+export type UserSuggestion = { email: string; name: string | null };
+
+// Email autocomplete for the admin member forms. Non-admins get nothing, so
+// this can't be used to probe for registered addresses.
+export async function searchUsers(query: unknown): Promise<UserSuggestion[]> {
+  if (!(await requireAdminUser())) {
+    return [];
+  }
+  const term = typeof query === 'string' ? query.trim().slice(0, 100) : '';
+  if (!term) {
+    return [];
+  }
+  return prisma.user.findMany({
+    where: {
+      OR: [
+        { email: { contains: term, mode: 'insensitive' } },
+        { name: { contains: term, mode: 'insensitive' } }
+      ]
+    },
+    select: { email: true, name: true },
+    orderBy: { email: 'asc' },
+    take: 10
+  });
+}
+
 export async function createUser(
   input: NewUserInput,
   role: unknown
