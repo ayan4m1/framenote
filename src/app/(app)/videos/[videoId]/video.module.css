@@ -246,6 +246,13 @@
   gap: 8px;
 }
 
+.shareOption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+
 .shareList {
   list-style: none;
   display: flex;

@@ -11,6 +11,11 @@
   }
 }
 
+/* The player column: player and controls, then anything below them. */
+.primary {
+  min-width: 0;
+}
+
 .main {
   min-width: 0;
 }

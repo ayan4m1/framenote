@@ -156,6 +156,26 @@ export const videoTitle = z
 export const shareLinkExpiry = z.enum(['never', '1d', '7d', '30d']);
 export type ShareLinkExpiry = z.infer<typeof shareLinkExpiry>;
 
+export const commentBody = z
+  .string()
+  .trim()
+  .min(1, 'Comment can’t be empty.')
+  .max(2000, 'Comment must be 2000 characters or fewer.');
+
+export const commentInput = z.object({
+  atMs: z.number().int().min(0),
+  body: commentBody
+});
+
+export type CommentInput = z.infer<typeof commentInput>;
+
+// What a share-link guest signs their comments with.
+export const guestName = z
+  .string()
+  .trim()
+  .min(1, 'Enter your name.')
+  .max(60, 'Name must be 60 characters or fewer.');
+
 const groupName = z
   .string()
   .trim()

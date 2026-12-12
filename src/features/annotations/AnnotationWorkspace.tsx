@@ -27,6 +27,15 @@ import {
   type TimeRescaleActions
 } from '@/features/time-rescales/TimeRescalesProvider';
 import type { TimeRescale } from '@/features/time-rescales/types';
+import { CommentComposer } from '@/features/comments/CommentComposer';
+import { CommentPanel } from '@/features/comments/CommentPanel';
+import {
+  CommentsProvider,
+  useOptionalComments,
+  type CommentActions
+} from '@/features/comments/CommentsProvider';
+import type { Comment } from '@/features/comments/types';
+import commentStyles from '@/features/comments/comments.module.css';
 import { AnnotationForm } from './AnnotationForm';
 import { AnnotationList } from './AnnotationList';
 import { AnnotationOverlay } from './AnnotationOverlay';
@@ -46,8 +55,9 @@ type WorkspaceVideo = {
   fps: number | null;
 };
 
-// Shown in the shortcut help; `owner` ones need edit rights.
-const SHORTCUTS: (ShortcutHelp & { owner?: boolean })[] = [
+// Shown in the shortcut help; `owner` ones need edit rights and `comment`
+// ones need comments to be open.
+const SHORTCUTS: (ShortcutHelp & { owner?: boolean; comment?: boolean })[] = [
   { keys: 'Space / K', action: 'Play / pause' },
   { keys: 'J / L', action: 'Back / forward 5 s' },
   { keys: ', / .', action: 'Previous / next frame' },
@@ -58,6 +68,7 @@ const SHORTCUTS: (ShortcutHelp & { owner?: boolean })[] = [
   { keys: '[ / ]', action: 'Set loop start / end' },
   { keys: '\\', action: 'Clear loop' },
   { keys: 'P', action: 'Add pause point here', owner: true },
+  { keys: 'C', action: 'Comment at current time', comment: true },
   { keys: 'Delete', action: 'Delete selected annotation', owner: true },
   { keys: 'Esc', action: 'Cancel drawing / deselect' },
   { keys: '?', action: 'Show / hide shortcuts' }
@@ -74,6 +85,8 @@ export function AnnotationWorkspace({
   pausePointActions,
   timeRescales,
   timeRescaleActions,
+  comments,
+  commentActions,
   toolbarExtra
 }: {
   video: WorkspaceVideo;
@@ -83,6 +96,9 @@ export function AnnotationWorkspace({
   pausePointActions?: PausePointActions;
   timeRescales: TimeRescale[];
   timeRescaleActions?: TimeRescaleActions;
+  // Leave out to hide comments entirely (e.g. share links without them).
+  comments?: Comment[];
+  commentActions?: CommentActions;
   toolbarExtra?: ReactNode;
 }) {
   return (
@@ -95,6 +111,8 @@ export function AnnotationWorkspace({
           video={video}
           annotations={annotations}
           actions={actions}
+          comments={comments}
+          commentActions={commentActions}
           toolbarExtra={toolbarExtra}
         />
       </TimeRescalesProvider>
@@ -106,11 +124,15 @@ function Workspace({
   video,
   annotations,
   actions,
+  comments,
+  commentActions,
   toolbarExtra
 }: {
   video: WorkspaceVideo;
   annotations: Annotation[];
   actions?: AnnotationActions;
+  comments?: Comment[];
+  commentActions?: CommentActions;
   toolbarExtra?: ReactNode;
 }) {
   const { pausePoints } = usePausePoints();
@@ -121,6 +143,13 @@ function Workspace({
   const { timeRescales } = useTimeRescales();
   const aspectRatio =
     video.width && video.height ? video.width / video.height : 16 / 9;
+  const layout = (
+    <WorkspaceLayout
+      videoId={video.id}
+      aspectRatio={aspectRatio}
+      toolbarExtra={toolbarExtra}
+    />
+  );
 
   return (
     <PlayerProvider
@@ -130,11 +159,13 @@ function Workspace({
       timeRescales={timeRescales}
     >
       <AnnotationsProvider annotations={annotations} actions={actions}>
-        <WorkspaceLayout
-          videoId={video.id}
-          aspectRatio={aspectRatio}
-          toolbarExtra={toolbarExtra}
-        />
+        {comments ? (
+          <CommentsProvider comments={comments} actions={commentActions}>
+            {layout}
+          </CommentsProvider>
+        ) : (
+          layout
+        )}
       </AnnotationsProvider>
     </PlayerProvider>
   );
@@ -150,27 +181,37 @@ function WorkspaceLayout({
   toolbarExtra?: ReactNode;
 }) {
   const { fullscreenRef } = usePlayer();
+  const comments = useOptionalComments();
   const [helpOpen, setHelpOpen] = useState(false);
   const toggleHelp = () => setHelpOpen((open) => !open);
 
   return (
     <div className={styles.workspace}>
       <WorkspaceShortcuts helpOpen={helpOpen} onToggleHelp={toggleHelp} />
-      <div ref={fullscreenRef} className={styles.main}>
-        <div
-          className={styles.stage}
-          style={{ '--aspect': aspectRatio } as CSSProperties}
-        >
-          <VideoPlayer videoId={videoId} />
-          <AnnotationOverlay />
+      <div className={styles.primary}>
+        <div ref={fullscreenRef} className={styles.main}>
+          <div
+            className={styles.stage}
+            style={{ '--aspect': aspectRatio } as CSSProperties}
+          >
+            <VideoPlayer videoId={videoId} />
+            <AnnotationOverlay />
+          </div>
+          <AnnotatedControls
+            videoId={videoId}
+            aspectRatio={aspectRatio}
+            helpOpen={helpOpen}
+            onToggleHelp={toggleHelp}
+            toolbarExtra={toolbarExtra}
+          />
         </div>
-        <AnnotatedControls
-          videoId={videoId}
-          aspectRatio={aspectRatio}
-          helpOpen={helpOpen}
-          onToggleHelp={toggleHelp}
-          toolbarExtra={toolbarExtra}
-        />
+        {/* Outside the fullscreen element, so it stays out of fullscreen. */}
+        {comments && (
+          <div className={commentStyles.section}>
+            <CommentComposer />
+            <CommentPanel />
+          </div>
+        )}
       </div>
       <aside className={styles.sidebar}>
         <AnnotationForm />
@@ -193,6 +234,7 @@ function WorkspaceShortcuts({
   const { readOnly, selectedId, select, draft, setDraft, remove } =
     useAnnotations();
   const pausePoints = usePausePoints();
+  const comments = useOptionalComments();
 
   const changeSpeed = (step: number) => {
     const index = SPEEDS.findIndex((s) => s === player.speed);
@@ -229,6 +271,13 @@ function WorkspaceShortcuts({
         return false;
       }
       pausePoints.add(player.currentMs);
+    },
+    c: () => {
+      if (!comments?.canPost) {
+        return false;
+      }
+      player.pause();
+      comments.composerRef.current?.focus();
     },
     Delete: deleteSelected,
     Backspace: deleteSelected,
@@ -267,6 +316,7 @@ function AnnotatedControls({
     useAnnotations();
   const pausePoints = usePausePoints();
   const { timeRescales } = useTimeRescales();
+  const comments = useOptionalComments();
 
   return (
     <PlayerControls
@@ -305,7 +355,18 @@ function AnnotatedControls({
       }}
       onPausePointMove={pausePoints.readOnly ? undefined : pausePoints.move}
       timeRescales={timeRescales}
-      shortcuts={SHORTCUTS.filter((s) => !s.owner || !readOnly)}
+      comments={comments?.comments}
+      onCommentClick={(id) => {
+        const comment = comments?.comments.find((c) => c.id === id);
+        if (!comment) {
+          return;
+        }
+        pause();
+        seek(comment.atMs);
+      }}
+      shortcuts={SHORTCUTS.filter(
+        (s) => (!s.owner || !readOnly) && (!s.comment || comments?.canPost)
+      )}
       helpOpen={helpOpen}
       onToggleHelp={onToggleHelp}
       toolbarExtra={toolbarExtra}

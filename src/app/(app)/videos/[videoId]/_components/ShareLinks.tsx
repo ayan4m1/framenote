@@ -29,19 +29,24 @@ export function ShareLinks({
   create,
   revoke,
   heading = 'Share links',
-  hint = 'Anyone with a link can watch the video and read its annotations.',
+  hint = 'Anyone with a link can watch the video and read its annotations, and leave comments if you allow it.',
   compact = false
 }: {
   links: ShareLinkSummary[];
-  create: (expiry: ShareLinkExpiry) => Promise<ActionResult>;
+  create: (
+    expiry: ShareLinkExpiry,
+    allowComments: boolean
+  ) => Promise<ActionResult>;
   revoke: (id: number) => Promise<ActionResult>;
   heading?: string;
   hint?: string;
-  // Nested in another section (a clip row): no rule or top margin.
+  // Nested in another section (a clip row): no rule or top margin, and no
+  // comments, since clip links show only the rendered clip.
   compact?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [expiry, setExpiry] = useState<ShareLinkExpiry>('7d');
+  const [allowComments, setAllowComments] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<number | null>(null);
 
@@ -67,10 +72,20 @@ export function ShareLinks({
             </option>
           ))}
         </select>
+        {!compact && (
+          <label className={styles.shareOption}>
+            <input
+              type="checkbox"
+              checked={allowComments}
+              onChange={(event) => setAllowComments(event.target.checked)}
+            />
+            Allow comments
+          </label>
+        )}
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(() => create(expiry))}
+          onClick={() => run(() => create(expiry, allowComments))}
         >
           <FontAwesomeIcon icon={faLink} /> Create link
         </button>
@@ -92,6 +107,7 @@ export function ShareLinks({
                   {link.expiresAt
                     ? `Expires ${formatDate(link.expiresAt)}`
                     : 'No expiry'}
+                  {link.allowComments && ' · Comments on'}
                 </span>
                 <button
                   type="button"

@@ -138,6 +138,7 @@ export async function getSharedVideo(token: string) {
   const link = await prisma.shareLink.findUnique({
     where: { token },
     select: {
+      allowComments: true,
       expiresAt: true,
       revokedAt: true,
       video: { select: videoSelect },
@@ -158,7 +159,12 @@ export async function getSharedVideo(token: string) {
   if (link.expiresAt && link.expiresAt < new Date()) {
     return null;
   }
-  return { ...link.video, clip: link.clip };
+  return {
+    ...link.video,
+    clip: link.clip,
+    // Comments are only taken on whole-video links.
+    allowComments: link.allowComments && !link.clip
+  };
 }
 
 // Links that still work; spread into a shareLink `where`.
@@ -173,7 +179,8 @@ export const shareLinkSelect = {
   id: true,
   token: true,
   createdAt: true,
-  expiresAt: true
+  expiresAt: true,
+  allowComments: true
 } as const;
 
 // Links to the whole video; clip links are listed with their clip.

@@ -7,6 +7,7 @@ import { ExportClipButton } from '@/features/clips/ExportClipButton';
 import { requireUser } from '@/lib/auth';
 import { listAnnotations } from '@/lib/dal/annotations';
 import { listClips } from '@/lib/dal/clips';
+import { listComments } from '@/lib/dal/comments';
 import { listVideoEditorGroups } from '@/lib/dal/groups';
 import { listPausePoints } from '@/lib/dal/pause-points';
 import { listTags } from '@/lib/dal/tags';
@@ -18,19 +19,23 @@ import {
   createAnnotation,
   createClip,
   createClipShareLink,
+  createComment,
   createPausePoint,
   createShareLink,
   createTimeRescale,
   deleteAnnotation,
   deleteClip,
+  deleteComment,
   deletePausePoint,
   movePausePoint,
   deleteTimeRescale,
   deleteVideo,
   removeTag,
   renameVideo,
+  replyToComment,
   retryProcessing,
   revokeShareLink,
+  setCommentResolved,
   setEditorGroup,
   updateAnnotation
 } from './actions';
@@ -126,15 +131,23 @@ async function VideoDetail({
     );
   }
 
-  const [annotations, pausePoints, timeRescales, shareLinks, clips, groups] =
-    await Promise.all([
-      listAnnotations(video.id),
-      listPausePoints(video.id),
-      listTimeRescales(video.id),
-      listShareLinks(video.id),
-      listClips(video.id),
-      isUploader ? listVideoEditorGroups(video.id, user) : null
-    ]);
+  const [
+    annotations,
+    pausePoints,
+    timeRescales,
+    comments,
+    shareLinks,
+    clips,
+    groups
+  ] = await Promise.all([
+    listAnnotations(video.id),
+    listPausePoints(video.id),
+    listTimeRescales(video.id),
+    listComments(video.id),
+    listShareLinks(video.id),
+    listClips(video.id),
+    isUploader ? listVideoEditorGroups(video.id, user) : null
+  ]);
 
   return (
     <>
@@ -157,6 +170,13 @@ async function VideoDetail({
         timeRescaleActions={{
           create: createTimeRescale.bind(null, video.id),
           remove: deleteTimeRescale.bind(null, video.id)
+        }}
+        comments={comments}
+        commentActions={{
+          create: createComment.bind(null, video.id),
+          reply: replyToComment.bind(null, video.id),
+          setResolved: setCommentResolved.bind(null, video.id),
+          remove: deleteComment.bind(null, video.id)
         }}
         toolbarExtra={
           <ExportClipButton create={createClip.bind(null, video.id)} />

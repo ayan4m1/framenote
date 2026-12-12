@@ -258,6 +258,29 @@
   outline: 2px solid var(--foreground);
 }
 
+/* Comment pins hang below the rail, clear of the annotation markers above
+   it and the pause-point diamonds. */
+.comment {
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  padding: 0;
+  border: none;
+  border-radius: 50% 50% 50% 0;
+  background: var(--comment);
+  transform: rotate(-45deg);
+}
+
+.comment[data-resolved] {
+  opacity: 0.4;
+}
+
+.comment:hover {
+  outline: 2px solid var(--foreground);
+}
+
 .preview {
   position: absolute;
   bottom: 32px;

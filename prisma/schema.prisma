@@ -31,6 +31,7 @@ model User {
   videoPausePoints       VideoPausePoint[]
   videoTimeRescales      VideoTimeRescale[]
   videoClips             VideoClip[]
+  videoComments          VideoComment[]
   shareLinks             ShareLink[]
   // Named so the join table keeps its original name (_UserToUserGroup).
   groups                 UserGroup[]        @relation("UserToUserGroup")
@@ -109,6 +110,7 @@ model Video {
   videoPausePoints  VideoPausePoint[]
   videoTimeRescales VideoTimeRescale[]
   videoClips        VideoClip[]
+  videoComments     VideoComment[]
   shareLinks        ShareLink[]
   tags              VideoTag[]
   // Groups whose members may edit the video as if they uploaded it.
@@ -219,19 +221,48 @@ model VideoClip {
 
 // Shares the whole video, or only `clip` when set.
 model ShareLink {
-  id          Int        @id @default(autoincrement())
-  token       String     @unique
-  video       Video      @relation(fields: [videoId], references: [id], onDelete: Cascade)
-  videoId     String
-  clip        VideoClip? @relation(fields: [clipId], references: [id], onDelete: Cascade)
-  clipId      String?
-  createdBy   User       @relation(fields: [createdById], references: [id])
-  createdById Int
-  createdAt   DateTime   @default(now())
-  expiresAt   DateTime?
-  revokedAt   DateTime?
+  id            Int            @id @default(autoincrement())
+  token         String         @unique
+  video         Video          @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoId       String
+  clip          VideoClip?     @relation(fields: [clipId], references: [id], onDelete: Cascade)
+  clipId        String?
+  createdBy     User           @relation(fields: [createdById], references: [id])
+  createdById   Int
+  createdAt     DateTime       @default(now())
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  // Lets viewers post comments; only for whole-video links.
+  allowComments Boolean        @default(false)
+  comments      VideoComment[]
 
   @@index([videoId])
+}
+
+// Timestamped feedback on a video, from an editor or a share-link guest.
+// Replies (parentId set) are one level deep and copy the parent's atMs.
+model VideoComment {
+  id          Int            @id @default(autoincrement())
+  video       Video          @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoId     String
+  atMs        Int
+  body        String
+  parent      VideoComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  parentId    Int?
+  replies     VideoComment[] @relation("CommentReplies")
+  // Null for guests, or once the author's account is deleted.
+  author      User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorId    Int?
+  // Shown in the thread: a guest's typed name, or the user's name or email.
+  authorName  String
+  // The link a guest posted through, so their comments can be traced to it.
+  shareLink   ShareLink?     @relation(fields: [shareLinkId], references: [id], onDelete: SetNull)
+  shareLinkId Int?
+  resolvedAt  DateTime?
+  createdAt   DateTime       @default(now())
+
+  @@index([videoId, atMs])
+  @@index([parentId])
 }
 
 // Fixed-window counters for rate limiting (see src/lib/rate-limit.ts).

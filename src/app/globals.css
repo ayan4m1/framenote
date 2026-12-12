@@ -10,6 +10,7 @@
   --annotation: #1e40af;
   --pause-point: #facc15;
   --time-rescale: #14b8a6;
+  --comment: #f97316;
 }
 
 @media (prefers-color-scheme: dark) {

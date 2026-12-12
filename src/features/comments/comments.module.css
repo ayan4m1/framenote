@@ -1,0 +1,74 @@
+.nameField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+}
+
+.nameField input[aria-invalid] {
+  border-color: var(--danger);
+}
+
+/* Composer and comment list, below the player. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.composerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.comment[data-resolved] {
+  opacity: 0.65;
+}
+
+.replies {
+  margin-left: 12px;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+}
+
+.reply {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 36px;
+}
+
+.reply[data-pending] {
+  opacity: 0.6;
+}
+
+.replyDelete {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+}
+
+.replyToggle,
+.toggleResolved {
+  align-self: flex-start;
+  padding: 2px 8px;
+  font-size: 0.8125rem;
+}
+
+.toggleResolved {
+  margin-top: 8px;
+}

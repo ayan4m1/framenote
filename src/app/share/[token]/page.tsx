@@ -5,11 +5,13 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AnnotationWorkspace } from '@/features/annotations/AnnotationWorkspace';
 import { listAnnotations } from '@/lib/dal/annotations';
+import { listComments } from '@/lib/dal/comments';
 import { listPausePoints } from '@/lib/dal/pause-points';
 import { listTimeRescales } from '@/lib/dal/time-rescales';
 import { getSharedVideo } from '@/lib/dal/videos';
 import { clipUrl, downloadUrl } from '@/lib/media';
 import { formatMs } from '@/lib/time';
+import { createSharedComment, replyToSharedComment } from './actions';
 import styles from './share.module.css';
 
 export const metadata: Metadata = {
@@ -77,16 +79,19 @@ async function SharedVideo({
     );
   }
 
-  const [annotations, pausePoints, timeRescales] = await Promise.all([
+  const [annotations, pausePoints, timeRescales, comments] = await Promise.all([
     listAnnotations(video.id),
     listPausePoints(video.id),
-    listTimeRescales(video.id)
+    listTimeRescales(video.id),
+    video.allowComments ? listComments(video.id) : undefined
   ]);
 
   return (
     <>
       <p className={styles.notice}>
-        You are viewing a read-only version of this video at its share URL.
+        {video.allowComments
+          ? 'You are viewing this video at its share URL. You can leave comments for its owner.'
+          : 'You are viewing a read-only version of this video at its share URL.'}
       </p>
       <h1 className={styles.title}>{video.title}</h1>
       <AnnotationWorkspace
@@ -94,6 +99,15 @@ async function SharedVideo({
         annotations={annotations}
         pausePoints={pausePoints}
         timeRescales={timeRescales}
+        comments={comments}
+        commentActions={
+          video.allowComments
+            ? {
+                create: createSharedComment.bind(null, token),
+                reply: replyToSharedComment.bind(null, token)
+              }
+            : undefined
+        }
       />
     </>
   );

@@ -19,6 +19,7 @@ import { formatMs, formatMsPrecise } from '@/lib/time';
 import { SPEEDS, usePlayer } from './PlayerProvider';
 import {
   Scrubber,
+  type ScrubberComment,
   type ScrubberMarker,
   type ScrubberPausePoint,
   type ScrubberRange
@@ -37,6 +38,8 @@ export function PlayerControls({
   onPausePointClick,
   onPausePointMove,
   timeRescales,
+  comments,
+  onCommentClick,
   shortcuts = [],
   helpOpen = false,
   onToggleHelp,
@@ -54,6 +57,8 @@ export function PlayerControls({
   onPausePointClick?: (id: number) => void;
   onPausePointMove?: (id: number, atMs: number) => void;
   timeRescales?: ScrubberRange[];
+  comments?: ScrubberComment[];
+  onCommentClick?: (id: number) => void;
   shortcuts?: ShortcutHelp[];
   helpOpen?: boolean;
   onToggleHelp?: () => void;
@@ -103,6 +108,8 @@ export function PlayerControls({
           onPausePointClick={onPausePointClick}
           onPausePointMove={onPausePointMove}
           timeRescales={timeRescales}
+          comments={comments}
+          onCommentClick={onCommentClick}
         />
       </div>
 

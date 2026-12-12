@@ -18,6 +18,8 @@ export type ScrubberPausePoint = { id: number; atMs: number };
 
 export type ScrubberRange = { id: number; startMs: number; endMs: number };
 
+export type ScrubberComment = { id: number; atMs: number; resolved: boolean };
+
 type MarkerEdge = 'start' | 'end';
 
 const THUMB_COUNT = SPRITE.columns * SPRITE.rows;
@@ -31,7 +33,9 @@ export function Scrubber({
   pausePoints = [],
   onPausePointClick,
   onPausePointMove,
-  timeRescales = []
+  timeRescales = [],
+  comments = [],
+  onCommentClick
 }: {
   videoId: string;
   aspectRatio: number;
@@ -47,6 +51,8 @@ export function Scrubber({
   /** Enables dragging pause points; called once, when the drag ends. */
   onPausePointMove?: (id: number, atMs: number) => void;
   timeRescales?: ScrubberRange[];
+  comments?: ScrubberComment[];
+  onCommentClick?: (id: number) => void;
 }) {
   const { currentMs, durationMs, seek, pause, loop, fps } = usePlayer();
   const track = useRef<HTMLDivElement>(null);
@@ -264,6 +270,19 @@ export function Scrubber({
           />
         );
       })}
+
+      {comments.map((comment) => (
+        <button
+          key={comment.id}
+          type="button"
+          className={styles.comment}
+          data-resolved={comment.resolved || undefined}
+          style={{ left: percent(comment.atMs) }}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => onCommentClick?.(comment.id)}
+          aria-label={`Comment at ${formatMs(comment.atMs)}`}
+        />
+      ))}
 
       {hover !== null && durationMs > 0 && (
         <SpritePreview

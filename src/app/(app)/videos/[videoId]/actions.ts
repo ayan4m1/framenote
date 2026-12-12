@@ -12,6 +12,8 @@ import {
   annotationInput,
   clipInput,
   annotationPatch,
+  commentBody,
+  commentInput,
   groupId,
   pausePointMs,
   shareLinkExpiry,
@@ -267,7 +269,8 @@ const EXPIRY_DAYS: Record<ShareLinkExpiry, number | null> = {
 async function createLink(
   videoId: string,
   clipId: string | null,
-  expiry: unknown
+  expiry: unknown,
+  allowComments = false
 ): Promise<ActionResult> {
   const access = await authorize(videoId);
   if (!access) {
@@ -296,6 +299,7 @@ async function createLink(
       videoId,
       clipId,
       createdById: user.id,
+      allowComments,
       expiresAt: days ? new Date(Date.now() + days * 86_400_000) : null
     }
   });
@@ -305,9 +309,10 @@ async function createLink(
 
 export async function createShareLink(
   videoId: string,
-  expiry: unknown
+  expiry: unknown,
+  allowComments: unknown
 ): Promise<ActionResult> {
-  return createLink(videoId, null, expiry);
+  return createLink(videoId, null, expiry, allowComments === true);
 }
 
 export async function createClipShareLink(
@@ -497,6 +502,98 @@ export async function setEditorGroup(
       editorGroups: granted ? { connect: ref } : { disconnect: ref }
     }
   });
+  refresh();
+  return { ok: true };
+}
+
+export async function createComment(
+  videoId: string,
+  input: unknown
+): Promise<ActionResult> {
+  const access = await authorize(videoId);
+  if (!access) {
+    return notFound;
+  }
+  const { user } = access;
+  const parsed = commentInput.safeParse(input);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
+
+  await prisma.videoComment.create({
+    data: {
+      ...parsed.data,
+      videoId,
+      authorId: user.id,
+      authorName: user.name ?? user.email
+    }
+  });
+  refresh();
+  return { ok: true };
+}
+
+export async function replyToComment(
+  videoId: string,
+  parentId: number,
+  body: unknown
+): Promise<ActionResult> {
+  const access = await authorize(videoId);
+  if (!access) {
+    return notFound;
+  }
+  const { user } = access;
+  const parsed = commentBody.safeParse(body);
+  if (!parsed.success) {
+    return invalid(parsed.error);
+  }
+  // Threads are one level deep, so only top-level comments take replies.
+  const parent = await prisma.videoComment.findFirst({
+    where: { id: parentId, videoId, parentId: null },
+    select: { atMs: true }
+  });
+  if (!parent) {
+    return { ok: false, error: 'Comment not found.' };
+  }
+
+  await prisma.videoComment.create({
+    data: {
+      videoId,
+      parentId,
+      atMs: parent.atMs,
+      body: parsed.data,
+      authorId: user.id,
+      authorName: user.name ?? user.email
+    }
+  });
+  refresh();
+  return { ok: true };
+}
+
+export async function setCommentResolved(
+  videoId: string,
+  id: number,
+  resolved: boolean
+): Promise<ActionResult> {
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
+  await prisma.videoComment.updateMany({
+    where: { id, videoId, parentId: null },
+    data: { resolvedAt: resolved ? new Date() : null }
+  });
+  refresh();
+  return { ok: true };
+}
+
+export async function deleteComment(
+  videoId: string,
+  id: number
+): Promise<ActionResult> {
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
+  // Replies go with their parent (onDelete: Cascade).
+  await prisma.videoComment.deleteMany({ where: { id, videoId } });
   refresh();
   return { ok: true };
 }
