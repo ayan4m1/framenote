@@ -11,19 +11,19 @@ A self-hosted video review app: upload videos, let the server transcode them, th
 | `gateway`      | `caddy:2-alpine`                    | Single public entry point (host port `WEB_PORT`, default `8080`). Routes requests to the other services so the browser sees one origin (no CORS). |
 | `web`          | `web.Dockerfile` (`runner` target)  | The Next.js app (standalone output): pages, API routes, SSE, and the tusd hook endpoint.                                                          |
 | `tusd`         | `tusproject/tusd`                   | Receives resumable uploads (tus protocol, up to 20 GiB) into the `uploads` volume.                                                                |
-| `worker`       | `worker.Dockerfile`                 | Background jobs via pg-boss: ffprobe/ffmpeg transcode, poster frame, timeline thumbnail sprite, clip export, cleanup. Writes results to `media`. |
+| `worker`       | `worker.Dockerfile`                 | Background jobs via pg-boss: ffprobe/ffmpeg transcode, poster frame, timeline thumbnail sprite, clip export, cleanup. Writes results to `media`.  |
 | `db`           | `postgres:18-alpine`                | The database. Also the job queue (pg-boss).                                                                                                       |
 | `migrate`      | `web.Dockerfile` (`migrate` target) | One-shot: runs `prisma migrate deploy`.                                                                                                           |
 | `init-volumes` | `busybox`                           | One-shot: creates the media/upload directories and makes them writable by uid 1000 (the `node` and `tusd` users).                                 |
 
 ### Request routing (`Caddyfile`)
 
-| Path            | Goes to                                                                                         |
-| --------------- | ----------------------------------------------------------------------------------------------- |
-| `/files/*`      | `tusd` (streamed, not buffered)                                                                 |
+| Path            | Goes to                                                                                                                                             |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/files/*`      | `tusd` (streamed, not buffered)                                                                                                                     |
 | `/media/*`      | Served directly from the `media` volume by Caddy, with HTTP Range support so `<video>` can seek; `?download` adds `Content-Disposition: attachment` |
-| `/api/hooks/*`  | Blocked (`404`). The tusd → web hook is only reachable inside the compose network               |
-| everything else | `web` (Next.js)                                                                                 |
+| `/api/hooks/*`  | Blocked (`404`). The tusd → web hook is only reachable inside the compose network                                                                   |
+| everything else | `web` (Next.js)                                                                                                                                     |
 
 ### Upload and processing flow
 
@@ -73,23 +73,23 @@ cp .env.default .env
 
 The defaults work as-is for running locally. The variables Compose uses are:
 
-| Variable               | Default                 | Purpose                                                                                                                                  |
-| ---------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `SESSION_SECRET`       | `changemechangeme`      | **Required**, at least 16 characters. Signs session cookies. Generate one with `openssl rand -base64 32`.                                |
-| `POSTGRES_PASSWORD`    | `framenote`             | Postgres password. Only takes effect when the `pg-data` volume is first created.                                                         |
-| `PUBLIC_URL`           | `http://localhost:8080` | Public URL of the app. Session cookies are marked `Secure` when this starts with `https://`.                                             |
-| `WEB_PORT`             | `8080`                  | Host port the gateway listens on.                                                                                                        |
-| `SIGNUP_ENABLED`       | `true`                  | Set to `false` to disable `/signup` and create accounts from the CLI instead (see below).                                                |
-| `MAX_UPLOAD_SIZE`      | `200000000` (200 MB)    | **Required**. Default largest video accepted, in bytes. User groups can override it.                                                     |
-| `UPLOAD_SIZE_CAP`      | `MAX_UPLOAD_SIZE`       | Largest video tusd accepts at all, in bytes, and the most a group's per-file limit can be raised to. Must be at least `MAX_UPLOAD_SIZE`. |
+| Variable               | Default                 | Purpose                                                                                                                                                       |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_SECRET`       | `changemechangeme`      | **Required**, at least 16 characters. Signs session cookies. Generate one with `openssl rand -base64 32`.                                                     |
+| `POSTGRES_PASSWORD`    | `framenote`             | Postgres password. Only takes effect when the `pg-data` volume is first created.                                                                              |
+| `PUBLIC_URL`           | `http://localhost:8080` | Public URL of the app. Session cookies are marked `Secure` when this starts with `https://`.                                                                  |
+| `WEB_PORT`             | `8080`                  | Host port the gateway listens on.                                                                                                                             |
+| `SIGNUP_ENABLED`       | `true`                  | Set to `false` to disable `/signup` and create accounts from the CLI instead (see below).                                                                     |
+| `MAX_UPLOAD_SIZE`      | `200000000` (200 MB)    | **Required**. Default largest video accepted, in bytes. User groups can override it.                                                                          |
+| `UPLOAD_SIZE_CAP`      | `MAX_UPLOAD_SIZE`       | Largest video tusd accepts at all, in bytes, and the most a group's per-file limit can be raised to. Must be at least `MAX_UPLOAD_SIZE`.                      |
 | `MAX_USER_UPLOAD_SIZE` | `2000000000` (2 GB)     | Default total size of videos and clips one user can have stored at once, in bytes. User groups can override it. Checked on upload and after each clip render. |
-| `WORKER_THREADS`       | `2`                     | How many ffmpeg jobs (video transcodes and clip renders combined) the worker runs at once.                                              |
-| `SMTP_HOST`            | _(empty)_               | SMTP server for password reset emails, which the worker sends. Leave empty if you don't need password resets.                            |
-| `SMTP_PORT`            | `587`                   | SMTP port.                                                                                                                               |
-| `SMTP_USERNAME`        | _(empty)_               | SMTP login. Leave empty for servers that don't require authentication.                                                                   |
-| `SMTP_PASSWORD`        | _(empty)_               | SMTP password.                                                                                                                           |
-| `SMTP_TLS`             | `false`                 | `true` connects with TLS from the start (usually port 465). `false` upgrades with STARTTLS when the server supports it (usually 587).    |
-| `SMTP_FROM`            | `SMTP_USERNAME`         | Sender address for emails, e.g. `Framenote <noreply@example.com>`.                                                                       |
+| `WORKER_THREADS`       | `2`                     | How many ffmpeg jobs (video transcodes and clip renders combined) the worker runs at once.                                                                    |
+| `SMTP_HOST`            | _(empty)_               | SMTP server for password reset emails, which the worker sends. Leave empty if you don't need password resets.                                                 |
+| `SMTP_PORT`            | `587`                   | SMTP port.                                                                                                                                                    |
+| `SMTP_USERNAME`        | _(empty)_               | SMTP login. Leave empty for servers that don't require authentication.                                                                                        |
+| `SMTP_PASSWORD`        | _(empty)_               | SMTP password.                                                                                                                                                |
+| `SMTP_TLS`             | `false`                 | `true` connects with TLS from the start (usually port 465). `false` upgrades with STARTTLS when the server supports it (usually 587).                         |
+| `SMTP_FROM`            | `SMTP_USERNAME`         | Sender address for emails, e.g. `Framenote <noreply@example.com>`.                                                                                            |
 
 Password reset links point at `PUBLIC_URL` and expire after an hour. Under `yarn dev`, set `PUBLIC_URL=http://localhost:3000` so the links reach `next dev`.
 
