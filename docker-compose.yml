@@ -134,7 +134,7 @@ services:
     restart: 'no'
 
   # One-shot: make the shared volumes writable by the node (worker) and tusd
-  # users, both uid 1000. Dev convenience; tighten for production.
+  # users, both uid 1000.
   init-volumes:
     image: busybox:1.37
     command: >
