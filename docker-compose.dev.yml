@@ -31,3 +31,9 @@ services:
     volumes:
       - media:/srv/media:ro
     restart: unless-stopped
+
+  init-volumes:
+    command: >
+      sh -c "mkdir -p /srv/media /srv/uploads &&
+             chown -R 1000:1000 /srv/media /srv/uploads &&
+             chmod -R u+rwX,g+rwX /srv/media /srv/uploads"
