@@ -86,7 +86,7 @@ services:
   #   pre-create  -> authorize upload, set upload ID = version ID
   #   post-finish -> enqueue the transcode job
   tusd:
-    image: tusproject/tusd:latest # pin to a specific v2.x tag
+    image: tusproject/tusd:v2
     command:
       - -upload-dir=/srv/uploads
       - -base-path=/files/
