@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { prisma } from '@/lib/prisma';
 import { lockUser, storageUsed, uploadLimits } from '@/lib/storage';
+import { formatBytes } from '@/lib/uploads';
 import { clipOptions } from '@/lib/validation';
 import { buildClipFilter, clipLabel } from '../clipFilter';
 import { probe, renderClip as render } from '../ffmpeg';
@@ -25,7 +26,7 @@ async function markFailed(clipId: string, error: unknown) {
 }
 
 // Renders a VideoClip from the processed MP4, applying what its options ask
-// for, then counts the file against the uploader's quota. Like processVideo,
+// for, then counts the file against its creator's quota. Like processVideo,
 // failures are recorded on the clip rather than retried.
 export async function renderClip(clipId: string) {
   const clip = await prisma.videoClip.findUnique({
@@ -35,9 +36,9 @@ export async function renderClip(clipId: string) {
       startMs: true,
       endMs: true,
       options: true,
+      createdById: true,
       video: {
         select: {
-          uploaderId: true,
           height: true,
           fps: true,
           videoAnnotations: {
@@ -66,7 +67,7 @@ export async function renderClip(clipId: string) {
     return;
   }
 
-  const { videoId, video } = clip;
+  const { videoId, createdById, video } = clip;
   const output = clipPath(videoId, clipId);
   const partial = `${output}.partial.mp4`;
   const workDir = await mkdtemp(path.join(tmpdir(), 'framenote-clip-'));
@@ -114,25 +115,34 @@ export async function renderClip(clipId: string) {
     const { size } = await stat(output);
 
     const result = await prisma.$transaction(async (tx) => {
-      await lockUser(tx, video.uploaderId);
-      const [used, { total }] = await Promise.all([
-        storageUsed(tx, video.uploaderId),
-        uploadLimits(tx, video.uploaderId)
+      await lockUser(tx, createdById);
+      const [used, limits] = await Promise.all([
+        storageUsed(tx, createdById),
+        uploadLimits(tx, createdById)
       ]);
-      if (used + size > total) {
-        return 'full';
+      if (size > limits.perFile) {
+        return { status: 'too-large' as const, perFile: limits.perFile };
+      }
+      if (used + size > limits.total) {
+        return { status: 'full' as const };
       }
       const { count } = await tx.videoClip.updateMany({
         where: { id: clipId },
         data: { status: 'READY', error: null, durationMs, sizeBytes: size }
       });
-      return count ? 'ready' : 'deleted';
+      return { status: count ? ('ready' as const) : ('deleted' as const) };
     });
 
-    if (result !== 'ready') {
+    if (result.status !== 'ready') {
       await rm(output, { force: true });
     }
-    if (result === 'full') {
+    if (result.status === 'too-large') {
+      await markFailed(
+        clipId,
+        `This clip is larger than your per-file limit of ${formatBytes(result.perFile)}. Export a shorter range.`
+      );
+    }
+    if (result.status === 'full') {
       await markFailed(
         clipId,
         'Not enough storage space for this clip. Delete some videos or clips and try again.'

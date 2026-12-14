@@ -346,7 +346,7 @@ export async function createClip(
   if (!access) {
     return notFound;
   }
-  const { user, uploaderId } = access;
+  const { user } = access;
   const parsed = clipInput.safeParse(input);
   if (!parsed.success) {
     return invalid(parsed.error);
@@ -364,20 +364,17 @@ export async function createClip(
     return { ok: false, error: 'The clip runs past the end of the video.' };
   }
 
-  // Clips count against the uploader's quota. The clip's size is only known
-  // once rendered, when the worker checks it against the quota; this just
-  // refuses when there's no room at all.
+  // Clips count against their creator's quota. The clip's size is only known
+  // once rendered, when the worker checks it against the per-file and total
+  // limits; this just refuses when there's no room at all.
   const [used, { total }] = await Promise.all([
-    storageUsed(prisma, uploaderId),
-    uploadLimits(prisma, uploaderId)
+    storageUsed(prisma, user.id),
+    uploadLimits(prisma, user.id)
   ]);
   if (used >= total) {
     return {
       ok: false,
-      error:
-        uploaderId === user.id
-          ? 'Your storage is full. Delete some videos or clips first.'
-          : 'The uploader’s storage is full.'
+      error: 'Your storage is full. Delete some videos or clips first.'
     };
   }
 

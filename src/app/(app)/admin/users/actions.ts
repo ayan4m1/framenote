@@ -140,24 +140,37 @@ export async function deleteUser(userId: number): Promise<ActionResult> {
   });
   const videoIds = videos.map((video) => video.id);
   const byUser = { createdById: userId };
+  // Clips they exported from other users' videos; clips of their own videos
+  // go with the video's media directory.
+  const otherClips = await prisma.videoClip.findMany({
+    where: { ...byUser, video: { uploaderId: { not: userId } } },
+    select: { id: true, videoId: true }
+  });
 
-  // Annotations, pause points, time scaling and share links on the user's
-  // videos cascade; anything they created on other videos is removed too.
+  // Annotations, pause points, time scaling, clips and share links on the
+  // user's videos cascade; anything they created on other videos is removed
+  // too.
   const results = await prisma.$transaction([
     prisma.videoAnnotation.deleteMany({ where: byUser }),
     prisma.videoPausePoint.deleteMany({ where: byUser }),
     prisma.videoTimeRescale.deleteMany({ where: byUser }),
     prisma.shareLink.deleteMany({ where: byUser }),
+    prisma.videoClip.deleteMany({ where: byUser }),
     prisma.video.deleteMany({ where: { uploaderId: userId } }),
     prisma.user.deleteMany({ where: { id: userId } })
   ]);
-  if (!results[5].count) {
+  if (!results[6].count) {
     return userNotFound;
   }
 
   // Files live on the worker's volumes, so the worker removes them. Queued
   // after the rows are gone, so a failed delete never loses media.
-  await Promise.all(videoIds.map((videoId) => enqueueDeleteMedia({ videoId })));
+  await Promise.all([
+    ...videoIds.map((videoId) => enqueueDeleteMedia({ videoId })),
+    ...otherClips.map(({ id, videoId }) =>
+      enqueueDeleteMedia({ videoId, clipId: id })
+    )
+  ]);
   refresh();
   return { ok: true };
 }

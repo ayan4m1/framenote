@@ -208,7 +208,7 @@ model VideoClip {
   status      ClipStatus  @default(PROCESSING)
   // Output duration; differs from the range with time scaling or pauses.
   durationMs  Int?
-  // Size of the rendered file, counted against the uploader's total quota.
+  // Size of the rendered file, counted against its creator's total quota.
   sizeBytes   BigInt      @default(0)
   error       String?
   createdAt   DateTime    @default(now())

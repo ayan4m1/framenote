@@ -25,7 +25,7 @@ export async function uploadLimits(db: Db, userId: number) {
 }
 
 // Bytes counted against the user's total quota: their uploads plus the clips
-// rendered from them.
+// they created.
 export async function storageUsed(db: Db, userId: number) {
   const [videos, clips] = await Promise.all([
     db.video.aggregate({
@@ -33,7 +33,7 @@ export async function storageUsed(db: Db, userId: number) {
       _sum: { sizeBytes: true }
     }),
     db.videoClip.aggregate({
-      where: { video: { uploaderId: userId } },
+      where: { createdById: userId },
       _sum: { sizeBytes: true }
     })
   ]);
