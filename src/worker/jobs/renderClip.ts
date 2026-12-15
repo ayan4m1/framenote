@@ -10,8 +10,8 @@ import { probe, renderClip as render } from '../ffmpeg';
 import { clipPath, clipsDir, mediaPath } from '../paths';
 
 // DejaVu ships with the worker image (fonts-dejavu-core).
-const FONT_FILE =
-  process.env.CLIP_FONT_FILE ??
+const FONT_PATH =
+  process.env.CLIP_FONT_PATH ??
   '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
 
 const DEFAULT_FPS = 30;
@@ -98,7 +98,7 @@ export async function renderClip(clipId: string) {
       hasAudio: source.hasAudio,
       frameHeight: source.height ?? video.height ?? 720,
       fps: source.fps ?? video.fps ?? DEFAULT_FPS,
-      fontFile: FONT_FILE
+      fontFile: FONT_PATH
     });
 
     await mkdir(clipsDir(videoId), { recursive: true });
