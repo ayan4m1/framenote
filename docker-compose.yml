@@ -139,8 +139,8 @@ services:
     image: busybox:1.37
     command: >
       sh -c "mkdir -p /srv/media /srv/uploads &&
-             chown -R 1000:1000 /srv/media /srv/uploads &&
-             chmod -R u+rwX     /srv/media /srv/uploads"
+             chown -R 1000:1000  /srv/media /srv/uploads &&
+             chmod -R u+rwX      /srv/media /srv/uploads"
     volumes:
       - media:/srv/media
       - uploads:/srv/uploads
