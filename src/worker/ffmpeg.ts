@@ -164,6 +164,8 @@ export function renderClip(
     endMs: number;
     filter: string | null;
     hasAudio: boolean;
+    // Extra inputs (drawing PNGs) the filter refers to as [1:v], [2:v], ...
+    overlays?: string[];
     cwd?: string;
   }
 ) {
@@ -182,6 +184,7 @@ export function renderClip(
       seconds(options.endMs),
       '-i',
       input,
+      ...(options.overlays ?? []).flatMap((file) => ['-i', file]),
       ...maps,
       ...ENCODE_ARGS,
       output

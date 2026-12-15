@@ -1,7 +1,11 @@
 import path from 'node:path';
 import { MEDIA_FILES } from '@/lib/media';
 
-const MEDIA_DIR = process.env.MEDIA_DIR ?? '/srv/media';
+// Containers set MEDIA_DIR; `next dev` on the host uses the ./.media bind
+// mount from docker-compose.dev.yml.
+const MEDIA_DIR =
+  process.env.MEDIA_DIR ??
+  (process.env.NODE_ENV === 'production' ? '/srv/media' : '.media');
 const UPLOAD_DIR = process.env.UPLOAD_DIR ?? '/srv/uploads';
 
 // tusd's filestore keeps each upload at UPLOAD_DIR/<id> plus <id>.info, and
@@ -30,4 +34,14 @@ export function clipPath(videoId: string, clipId: string) {
 
 export function mediaPath(videoId: string, file: keyof typeof MEDIA_FILES) {
   return path.join(mediaDir(videoId), MEDIA_FILES[file]);
+}
+
+// Drawn annotations' PNGs (see VideoDrawing.path).
+export function drawingsDir(videoId: string) {
+  return path.join(mediaDir(videoId), 'drawings');
+}
+
+// `relPath` is VideoDrawing.path, relative to MEDIA_DIR.
+export function drawingFile(relPath: string) {
+  return path.join(MEDIA_DIR, relPath);
 }

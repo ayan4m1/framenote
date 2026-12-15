@@ -32,6 +32,7 @@ model User {
   videoTimeRescales      VideoTimeRescale[]
   videoClips             VideoClip[]
   videoComments          VideoComment[]
+  videoDrawings          VideoDrawing[]
   shareLinks             ShareLink[]
   // Named so the join table keeps its original name (_UserToUserGroup).
   groups                 UserGroup[]        @relation("UserToUserGroup")
@@ -111,6 +112,7 @@ model Video {
   videoTimeRescales VideoTimeRescale[]
   videoClips        VideoClip[]
   videoComments     VideoComment[]
+  videoDrawings     VideoDrawing[]
   shareLinks        ShareLink[]
   tags              VideoTag[]
   // Groups whose members may edit the video as if they uploaded it.
@@ -153,6 +155,26 @@ model VideoAnnotation {
   note        String
   // Hex (#rrggbb) used for the box, label and scrubber marker.
   color       String   @default("#1e40af")
+  createdAt   DateTime @default(now())
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdById Int
+
+  @@index([videoId, startMs])
+}
+
+// A single-color freehand drawing shown over the video while visible, kept
+// as a transparent PNG at MEDIA_DIR/<path> (served by Caddy at /media/<path>).
+model VideoDrawing {
+  id          Int      @id @default(autoincrement())
+  video       Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  videoId     String
+  startMs     Int
+  endMs       Int?
+  // Hex #rrggbb; every inked pixel of the PNG is this color.
+  color       String   @default("#1e40af")
+  // Relative to MEDIA_DIR: <videoId>/drawings/<random>.png. A new random
+  // name on every save keeps it unguessable and beats Caddy's immutable cache.
+  path        String
   createdAt   DateTime @default(now())
   createdBy   User     @relation(fields: [createdById], references: [id])
   createdById Int

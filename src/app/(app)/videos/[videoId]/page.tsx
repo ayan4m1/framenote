@@ -8,6 +8,7 @@ import { requireUser } from '@/lib/auth';
 import { listAnnotations } from '@/lib/dal/annotations';
 import { listClips } from '@/lib/dal/clips';
 import { listComments } from '@/lib/dal/comments';
+import { listDrawings } from '@/lib/dal/drawings';
 import { listVideoEditorGroups } from '@/lib/dal/groups';
 import { listPausePoints } from '@/lib/dal/pause-points';
 import { listTags } from '@/lib/dal/tags';
@@ -20,12 +21,14 @@ import {
   createClip,
   createClipShareLink,
   createComment,
+  createDrawing,
   createPausePoint,
   createShareLink,
   createTimeRescale,
   deleteAnnotation,
   deleteClip,
   deleteComment,
+  deleteDrawing,
   deletePausePoint,
   movePausePoint,
   deleteTimeRescale,
@@ -37,7 +40,8 @@ import {
   revokeShareLink,
   setCommentResolved,
   setEditorGroup,
-  updateAnnotation
+  updateAnnotation,
+  updateDrawing
 } from './actions';
 import { ClipsPanel } from './_components/ClipsPanel';
 import { DeleteVideoButton } from './_components/DeleteVideoButton';
@@ -133,6 +137,7 @@ async function VideoDetail({
 
   const [
     annotations,
+    drawings,
     pausePoints,
     timeRescales,
     comments,
@@ -141,6 +146,7 @@ async function VideoDetail({
     groups
   ] = await Promise.all([
     listAnnotations(video.id),
+    listDrawings(video.id),
     listPausePoints(video.id),
     listTimeRescales(video.id),
     listComments(video.id),
@@ -159,6 +165,12 @@ async function VideoDetail({
           create: createAnnotation.bind(null, video.id),
           update: updateAnnotation.bind(null, video.id),
           remove: deleteAnnotation.bind(null, video.id)
+        }}
+        drawings={drawings}
+        drawingActions={{
+          create: createDrawing.bind(null, video.id),
+          update: updateDrawing.bind(null, video.id),
+          remove: deleteDrawing.bind(null, video.id)
         }}
         pausePoints={pausePoints}
         pausePointActions={{

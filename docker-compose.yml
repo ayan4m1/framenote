@@ -49,10 +49,15 @@ services:
       target: runner
     environment:
       <<: [*app-env, *web-env]
+    volumes:
+      # Writes drawn annotations' PNGs (see src/lib/drawings.ts).
+      - media:/srv/media
     depends_on:
       db:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      init-volumes:
         condition: service_completed_successfully
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']

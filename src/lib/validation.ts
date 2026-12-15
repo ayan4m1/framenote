@@ -76,6 +76,21 @@ export const annotationInput = z
 
 export type AnnotationInput = z.infer<typeof annotationInput>;
 
+// A drawn annotation's fields; the PNG travels alongside (see
+// src/lib/drawings.ts).
+export const drawingInput = z
+  .object({
+    startMs: annotationMs,
+    endMs: annotationMs.nullable(),
+    color: annotationColor
+  })
+  .refine((d) => d.endMs === null || d.endMs >= d.startMs, {
+    message: 'End must be after start',
+    path: ['endMs']
+  });
+
+export type DrawingInput = z.infer<typeof drawingInput>;
+
 // Where playback stops, in ms from the start of the video.
 export const pausePointMs = z.number().int().min(0);
 

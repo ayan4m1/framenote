@@ -46,3 +46,6 @@ next-env.d.ts
 .claude/
 .agents/
 .windsurf/
+
+# dev media bind mount (docker-compose.dev.yml)
+/.media/

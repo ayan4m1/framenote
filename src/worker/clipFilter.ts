@@ -18,6 +18,14 @@ export type ClipAnnotation = Pick<
   labelFile: string;
 };
 
+// A drawn annotation's PNG (absolute path), overlaid while it's visible. Its
+// ffmpeg input index follows its position in `drawings`, after the video.
+export type ClipDrawing = {
+  startMs: number;
+  endMs: number | null;
+  file: string;
+};
+
 type Segment = {
   fromMs: number;
   toMs: number;
@@ -149,9 +157,11 @@ export function buildClipFilter(options: {
   startMs: number;
   endMs: number;
   annotations: ClipAnnotation[];
+  drawings: ClipDrawing[];
   rescales: Pick<TimeRescale, 'startMs' | 'endMs' | 'factor'>[];
   pausePointsMs: number[];
   hasAudio: boolean;
+  frameWidth: number;
   frameHeight: number;
   fps: number;
   fontFile: string;
@@ -164,6 +174,10 @@ export function buildClipFilter(options: {
   const annotations = options.annotations.filter(
     (a) => a.startMs <= endMs && annotationEndMs(a) >= startMs
   );
+  // Inputs are numbered by position in options.drawings, so keep the index.
+  const drawings = options.drawings
+    .map((d, i) => ({ ...d, input: i + 1 }))
+    .filter((d) => d.startMs <= endMs && annotationEndMs(d) >= startMs);
   const rescales = options.rescales
     .filter((r) => r.startMs < endMs && r.endMs > startMs)
     .map((r) => ({
@@ -175,12 +189,26 @@ export function buildClipFilter(options: {
     .filter((ms) => ms >= startMs && ms <= endMs)
     .map(relative);
 
-  if (!annotations.length && !rescales.length && !pausesMs.length) {
+  if (
+    !annotations.length &&
+    !drawings.length &&
+    !rescales.length &&
+    !pausesMs.length
+  ) {
     return null;
   }
 
   const graph: string[] = [];
   let video = '[0:v]';
+  // Drawings go under the annotation boxes, as in the player.
+  drawings.forEach((d, i) => {
+    const enable = `enable='between(t,${sec(relative(d.startMs))},${sec(relative(annotationEndMs(d)))})'`;
+    graph.push(
+      `[${d.input}:v]scale=${options.frameWidth}:${options.frameHeight},format=rgba[d${i}]`,
+      `${video}[d${i}]overlay=0:0:eof_action=repeat:${enable}[vd${i}]`
+    );
+    video = `[vd${i}]`;
+  });
   if (annotations.length) {
     const draws = annotations.map((a) =>
       drawAnnotation(
@@ -191,7 +219,7 @@ export function buildClipFilter(options: {
         options.fontFile
       )
     );
-    graph.push(`[0:v]${draws.join(',')}[vb]`);
+    graph.push(`${video}${draws.join(',')}[vb]`);
     video = '[vb]';
   }
 

@@ -36,6 +36,14 @@ import {
 } from '@/features/comments/CommentsProvider';
 import type { Comment } from '@/features/comments/types';
 import commentStyles from '@/features/comments/comments.module.css';
+import { DrawingCanvas, DrawingImages } from '@/features/drawings/DrawingLayer';
+import { DrawingPanel } from '@/features/drawings/DrawingPanel';
+import {
+  DrawingsProvider,
+  useDrawings,
+  type DrawingActions
+} from '@/features/drawings/DrawingsProvider';
+import type { Drawing } from '@/features/drawings/types';
 import { AnnotationForm } from './AnnotationForm';
 import { AnnotationList } from './AnnotationList';
 import { AnnotationOverlay } from './AnnotationOverlay';
@@ -81,6 +89,8 @@ export function AnnotationWorkspace({
   video,
   annotations,
   actions,
+  drawings,
+  drawingActions,
   pausePoints,
   pausePointActions,
   timeRescales,
@@ -92,6 +102,8 @@ export function AnnotationWorkspace({
   video: WorkspaceVideo;
   annotations: Annotation[];
   actions?: AnnotationActions;
+  drawings: Drawing[];
+  drawingActions?: DrawingActions;
   pausePoints: PausePoint[];
   pausePointActions?: PausePointActions;
   timeRescales: TimeRescale[];
@@ -111,6 +123,8 @@ export function AnnotationWorkspace({
           video={video}
           annotations={annotations}
           actions={actions}
+          drawings={drawings}
+          drawingActions={drawingActions}
           comments={comments}
           commentActions={commentActions}
           toolbarExtra={toolbarExtra}
@@ -124,6 +138,8 @@ function Workspace({
   video,
   annotations,
   actions,
+  drawings,
+  drawingActions,
   comments,
   commentActions,
   toolbarExtra
@@ -131,6 +147,8 @@ function Workspace({
   video: WorkspaceVideo;
   annotations: Annotation[];
   actions?: AnnotationActions;
+  drawings: Drawing[];
+  drawingActions?: DrawingActions;
   comments?: Comment[];
   commentActions?: CommentActions;
   toolbarExtra?: ReactNode;
@@ -146,6 +164,8 @@ function Workspace({
   const layout = (
     <WorkspaceLayout
       videoId={video.id}
+      videoWidth={video.width}
+      videoHeight={video.height}
       aspectRatio={aspectRatio}
       toolbarExtra={toolbarExtra}
     />
@@ -159,13 +179,15 @@ function Workspace({
       timeRescales={timeRescales}
     >
       <AnnotationsProvider annotations={annotations} actions={actions}>
-        {comments ? (
-          <CommentsProvider comments={comments} actions={commentActions}>
-            {layout}
-          </CommentsProvider>
-        ) : (
-          layout
-        )}
+        <DrawingsProvider drawings={drawings} actions={drawingActions}>
+          {comments ? (
+            <CommentsProvider comments={comments} actions={commentActions}>
+              {layout}
+            </CommentsProvider>
+          ) : (
+            layout
+          )}
+        </DrawingsProvider>
       </AnnotationsProvider>
     </PlayerProvider>
   );
@@ -173,10 +195,14 @@ function Workspace({
 
 function WorkspaceLayout({
   videoId,
+  videoWidth,
+  videoHeight,
   aspectRatio,
   toolbarExtra
 }: {
   videoId: string;
+  videoWidth: number | null;
+  videoHeight: number | null;
   aspectRatio: number;
   toolbarExtra?: ReactNode;
 }) {
@@ -195,7 +221,9 @@ function WorkspaceLayout({
             style={{ '--aspect': aspectRatio } as CSSProperties}
           >
             <VideoPlayer videoId={videoId} />
+            <DrawingImages />
             <AnnotationOverlay />
+            <DrawingCanvas videoWidth={videoWidth} videoHeight={videoHeight} />
           </div>
           <AnnotatedControls
             videoId={videoId}
@@ -216,6 +244,7 @@ function WorkspaceLayout({
       <aside className={styles.sidebar}>
         <AnnotationForm />
         <AnnotationList />
+        <DrawingPanel />
         <PausePointPanel />
         <TimeRescalePanel />
       </aside>
@@ -233,6 +262,7 @@ function WorkspaceShortcuts({
   const player = usePlayer();
   const { readOnly, selectedId, select, draft, setDraft, remove } =
     useAnnotations();
+  const drawings = useDrawings();
   const pausePoints = usePausePoints();
   const comments = useOptionalComments();
 
@@ -284,6 +314,8 @@ function WorkspaceShortcuts({
     Escape: () => {
       if (helpOpen) {
         onToggleHelp();
+      } else if (drawings.editing) {
+        drawings.cancel();
       } else if (draft) {
         setDraft(null);
       } else if (selectedId !== null) {

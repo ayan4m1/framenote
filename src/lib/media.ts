@@ -20,6 +20,11 @@ export function clipUrl(videoId: string, clipId: string) {
   return `/media/${videoId}/clips/${clipId}.mp4`;
 }
 
+// `path` is VideoDrawing.path, relative to the media root.
+export function drawingUrl(path: string) {
+  return `/media/${path}`;
+}
+
 // Caddy answers ?download with Content-Disposition: attachment; the
 // same-origin `download` attribute supplies the file name.
 export function downloadUrl(url: string) {

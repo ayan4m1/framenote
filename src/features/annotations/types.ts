@@ -44,6 +44,9 @@ export function annotationEndMs(a: Pick<Annotation, 'startMs' | 'endMs'>) {
   return a.endMs ?? a.startMs + INSTANT_WINDOW_MS;
 }
 
-export function isVisibleAt(a: Annotation, ms: number) {
+export function isVisibleAt(
+  a: Pick<Annotation, 'startMs' | 'endMs'>,
+  ms: number
+) {
   return ms >= a.startMs && ms <= annotationEndMs(a);
 }

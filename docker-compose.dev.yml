@@ -29,10 +29,22 @@ services:
     ports:
       - '127.0.0.1:${MEDIA_PORT:-1081}:80'
     volumes:
-      - media:/srv/media:ro
+      - ${MEDIA_DIR:-./.media}:/srv/media:ro
     restart: unless-stopped
 
+  # `next dev` runs on the host and writes drawings to MEDIA_DIR (default ./.media),
+  # so media is a bind mount here instead of the named volume.
+  web:
+    volumes:
+      - ${MEDIA_DIR:-./.media}:/srv/media
+
+  worker:
+    volumes:
+      - ${MEDIA_DIR:-./.media}:/srv/media
+
   init-volumes:
+    volumes:
+      - ${MEDIA_DIR:-./.media}:/srv/media
     command: >
       sh -c "mkdir -p /srv/media  /srv/uploads &&
              chown -R 1000:1000   /srv/media /srv/uploads &&

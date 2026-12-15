@@ -7,7 +7,7 @@ import { formatBytes } from '@/lib/uploads';
 import { clipOptions } from '@/lib/validation';
 import { buildClipFilter, clipLabel } from '../clipFilter';
 import { probe, renderClip as render } from '../ffmpeg';
-import { clipPath, clipsDir, mediaPath } from '../paths';
+import { clipPath, clipsDir, drawingFile, mediaPath } from '../paths';
 
 // DejaVu ships with the worker image (fonts-dejavu-core).
 const FONT_PATH =
@@ -39,6 +39,7 @@ export async function renderClip(clipId: string) {
       createdById: true,
       video: {
         select: {
+          width: true,
           height: true,
           fps: true,
           videoAnnotations: {
@@ -52,6 +53,10 @@ export async function renderClip(clipId: string) {
               note: true,
               color: true
             },
+            orderBy: [{ startMs: 'asc' }, { id: 'asc' }]
+          },
+          videoDrawings: {
+            select: { startMs: true, endMs: true, path: true },
             orderBy: [{ startMs: 'asc' }, { id: 'asc' }]
           },
           videoTimeRescales: {
@@ -87,15 +92,24 @@ export async function renderClip(clipId: string) {
       })
     );
 
+    const drawings = options.burnAnnotations
+      ? video.videoDrawings.map(({ path: relPath, ...drawing }) => ({
+          ...drawing,
+          file: drawingFile(relPath)
+        }))
+      : [];
+
     const filter = buildClipFilter({
       startMs: clip.startMs,
       endMs: clip.endMs,
       annotations: clipAnnotations,
+      drawings,
       rescales: options.applyRescales ? video.videoTimeRescales : [],
       pausePointsMs: options.includePausePoints
         ? video.videoPausePoints.map((p) => p.atMs)
         : [],
       hasAudio: source.hasAudio,
+      frameWidth: source.width ?? video.width ?? 1280,
       frameHeight: source.height ?? video.height ?? 720,
       fps: source.fps ?? video.fps ?? DEFAULT_FPS,
       fontFile: FONT_PATH
@@ -107,6 +121,7 @@ export async function renderClip(clipId: string) {
       endMs: clip.endMs,
       filter,
       hasAudio: source.hasAudio,
+      overlays: drawings.map((d) => d.file),
       cwd: workDir
     });
     await rename(partial, output);

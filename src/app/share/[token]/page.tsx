@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { AnnotationWorkspace } from '@/features/annotations/AnnotationWorkspace';
 import { listAnnotations } from '@/lib/dal/annotations';
 import { listComments } from '@/lib/dal/comments';
+import { listDrawings } from '@/lib/dal/drawings';
 import { listPausePoints } from '@/lib/dal/pause-points';
 import { listTimeRescales } from '@/lib/dal/time-rescales';
 import { getSharedVideo } from '@/lib/dal/videos';
@@ -79,12 +80,14 @@ async function SharedVideo({
     );
   }
 
-  const [annotations, pausePoints, timeRescales, comments] = await Promise.all([
-    listAnnotations(video.id),
-    listPausePoints(video.id),
-    listTimeRescales(video.id),
-    video.allowComments ? listComments(video.id) : undefined
-  ]);
+  const [annotations, drawings, pausePoints, timeRescales, comments] =
+    await Promise.all([
+      listAnnotations(video.id),
+      listDrawings(video.id),
+      listPausePoints(video.id),
+      listTimeRescales(video.id),
+      video.allowComments ? listComments(video.id) : undefined
+    ]);
 
   return (
     <>
@@ -97,6 +100,7 @@ async function SharedVideo({
       <AnnotationWorkspace
         video={video}
         annotations={annotations}
+        drawings={drawings}
         pausePoints={pausePoints}
         timeRescales={timeRescales}
         comments={comments}

@@ -9,7 +9,7 @@ A self-hosted video review app: upload videos, let the server transcode them, th
 | Service        | Image / build                       | Role                                                                                                                                              |
 | -------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `gateway`      | `caddy:2-alpine`                    | Single public entry point (host port `WEB_PORT`, default `8080`). Routes requests to the other services so the browser sees one origin (no CORS). |
-| `web`          | `web.Dockerfile` (`runner` target)  | The Next.js app (standalone output): pages, API routes, SSE, and the tusd hook endpoint.                                                          |
+| `web`          | `web.Dockerfile` (`runner` target)  | The Next.js app (standalone output): pages, API routes, SSE, and the tusd hook endpoint. Writes drawn annotations (PNGs) to `media`.              |
 | `tusd`         | `tusproject/tusd`                   | Receives resumable uploads (tus protocol, up to 20 GiB) into the `uploads` volume.                                                                |
 | `worker`       | `worker.Dockerfile`                 | Background jobs via pg-boss: ffprobe/ffmpeg transcode, poster frame, timeline thumbnail sprite, clip export, cleanup. Writes results to `media`.  |
 | `db`           | `postgres:18-alpine`                | The database. Also the job queue (pg-boss).                                                                                                       |
@@ -43,19 +43,19 @@ Compose enforces the dependencies, so a plain `docker compose up` starts things 
 ```
 db (healthy) ──► migrate (completed) ──► web (healthy) ──► tusd ──► gateway
                                     └──► worker
-init-volumes (completed) ──► worker, tusd
+init-volumes (completed) ──► web, worker, tusd
 ```
 
 `web` reports healthy once `GET /api/health` responds. Migrations run on every `up`, so new migrations are applied automatically after you pull and rebuild.
 
 ### Volumes
 
-| Volume       | Contents                                             |
-| ------------ | ---------------------------------------------------- |
-| `pg-data`    | Postgres data                                        |
-| `uploads`    | Raw tus uploads (written by tusd, read by worker)    |
-| `media`      | Processed media (written by worker, served by Caddy) |
-| `caddy-data` | Caddy state                                          |
+| Volume       | Contents                                                     |
+| ------------ | ------------------------------------------------------------ |
+| `pg-data`    | Postgres data                                                |
+| `uploads`    | Raw tus uploads (written by tusd, read by worker)            |
+| `media`      | Processed media (written by worker and web, served by Caddy) |
+| `caddy-data` | Caddy state                                                  |
 
 ## Running it
 
@@ -159,7 +159,8 @@ For day-to-day work, run Next.js on the host with `next dev` and keep the suppor
 
 - publishes Postgres on `127.0.0.1:5432` (`POSTGRES_PORT`) so Prisma on the host can reach it,
 - publishes tusd on `127.0.0.1:1080` (`TUSD_PORT`) and points its hooks at `host.docker.internal:3000` (your `next dev`),
-- adds a `media` Caddy file server on `127.0.0.1:1081` (`MEDIA_PORT`) that stands in for the gateway's `/media` handler.
+- adds a `media` Caddy file server on `127.0.0.1:1081` (`MEDIA_PORT`) that stands in for the gateway's `/media` handler,
+- replaces the `media` volume with a bind mount of `./.media`, so drawn annotations that `next dev` writes (to `MEDIA_DIR`, `.media` in `.env.default`) are visible to the media server and the worker.
 
 In development, `next.config.ts` rewrites `/files/*` to tusd and `/media/*` to the media server, so the browser still sees a single origin at `http://localhost:3000`. Override the targets with `TUSD_URL` / `MEDIA_URL` if you changed the ports.
 

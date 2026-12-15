@@ -5,6 +5,11 @@ import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { ActionResult } from '@/lib/action-result';
 import { requireUser } from '@/lib/auth';
+import {
+  readDrawingForm,
+  removeDrawingFile,
+  writeDrawing
+} from '@/lib/drawings';
 import { prisma } from '@/lib/prisma';
 import { enqueueDeleteMedia, enqueueRenderClip } from '@/lib/queue';
 import { storageUsed, uploadLimits } from '@/lib/storage';
@@ -120,6 +125,97 @@ export async function deleteAnnotation(
     return notFound;
   }
   await prisma.videoAnnotation.deleteMany({ where: { id, videoId } });
+  refresh();
+  return { ok: true };
+}
+
+// Drawings arrive as FormData (see readDrawingForm). The web app writes their
+// PNGs itself, so it also removes them.
+export async function createDrawing(
+  videoId: string,
+  formData: FormData
+): Promise<ActionResult> {
+  const access = await authorize(videoId);
+  if (!access) {
+    return notFound;
+  }
+  const { user } = access;
+  const form = await readDrawingForm(formData);
+  if (!form.ok) {
+    return { ok: false, error: form.error };
+  }
+
+  const path = await writeDrawing(videoId, form.bytes);
+  try {
+    await prisma.videoDrawing.create({
+      data: { ...form.input, path, videoId, createdById: user.id }
+    });
+  } catch (error) {
+    await removeDrawingFile(path);
+    throw error;
+  }
+  refresh();
+  return { ok: true };
+}
+
+// Every save writes a new file, since Caddy serves media as immutable.
+export async function updateDrawing(
+  videoId: string,
+  id: number,
+  formData: FormData
+): Promise<ActionResult> {
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
+  const form = await readDrawingForm(formData);
+  if (!form.ok) {
+    return { ok: false, error: form.error };
+  }
+  const existing = await prisma.videoDrawing.findFirst({
+    where: { id, videoId },
+    select: { path: true }
+  });
+  if (!existing) {
+    return { ok: false, error: 'Drawing not found.' };
+  }
+
+  // Matching the old path too means a concurrent save or delete makes this
+  // one miss, rather than orphaning a file.
+  const path = await writeDrawing(videoId, form.bytes);
+  const { count } = await prisma.videoDrawing
+    .updateMany({
+      where: { id, videoId, path: existing.path },
+      data: { ...form.input, path }
+    })
+    .catch(async (error) => {
+      await removeDrawingFile(path);
+      throw error;
+    });
+  await removeDrawingFile(count ? existing.path : path);
+  refresh();
+  return count
+    ? { ok: true }
+    : {
+        ok: false,
+        error: 'The drawing was changed or deleted in the meantime. Try again.'
+      };
+}
+
+export async function deleteDrawing(
+  videoId: string,
+  id: number
+): Promise<ActionResult> {
+  if (!(await authorize(videoId))) {
+    return notFound;
+  }
+  const drawing = await prisma.videoDrawing.findFirst({
+    where: { id, videoId },
+    select: { path: true }
+  });
+  if (drawing) {
+    await prisma.videoDrawing.deleteMany({ where: { id, videoId } });
+    await removeDrawingFile(drawing.path);
+  }
   refresh();
   return { ok: true };
 }

@@ -17,7 +17,7 @@ import styles from './annotations.module.css';
 // which toggles playback instead of starting an annotation.
 const MIN_BOX = 0.01;
 // Default on-screen time for a new annotation; editable in the form.
-export const DEFAULT_DURATION_MS = 3000;
+export const DEFAULT_DURATION_MS = 2000;
 
 type Drag = { x0: number; y0: number; x1: number; y1: number; startMs: number };
 

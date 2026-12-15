@@ -12,6 +12,13 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // tus upload URLs live under /files/; don't 308 them to /files.
   skipTrailingSlashRedirect: true,
+  experimental: {
+    serverActions: {
+      // Drawn annotations upload their PNG through a server action; leaves
+      // room for MAX_DRAWING_BYTES plus multipart overhead.
+      bodySizeLimit: '5mb'
+    }
+  },
   async rewrites() {
     if (process.env.NODE_ENV === 'production') {
       return [];
