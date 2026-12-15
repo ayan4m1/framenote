@@ -50,6 +50,18 @@ function run(
   });
 }
 
+type ProbeOutput = {
+  format?: { duration?: string };
+  streams?: {
+    codec_type: string;
+    width?: number;
+    height?: number;
+    duration?: string;
+    avg_frame_rate?: string;
+    r_frame_rate?: string;
+  }[];
+};
+
 export type ProbeResult = {
   hasVideo: boolean;
   hasAudio: boolean;
@@ -79,17 +91,7 @@ export async function probe(file: string): Promise<ProbeResult> {
     '-show_streams',
     file
   ]);
-  const data = JSON.parse(output) as {
-    format?: { duration?: string };
-    streams?: {
-      codec_type: string;
-      width?: number;
-      height?: number;
-      duration?: string;
-      avg_frame_rate?: string;
-      r_frame_rate?: string;
-    }[];
-  };
+  const data = JSON.parse(output) as ProbeOutput;
   const video = data.streams?.find((s) => s.codec_type === 'video');
   const seconds = Number(data.format?.duration ?? video?.duration ?? 0);
 
