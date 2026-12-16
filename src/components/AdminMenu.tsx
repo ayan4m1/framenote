@@ -18,6 +18,7 @@ export function AdminMenu() {
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
+  const close = useCallback(() => setOpen(false), []);
   const toggleOpen = useCallback(() => setOpen((value) => !value), []);
 
   useEffect(() => {
@@ -55,13 +56,13 @@ export function AdminMenu() {
         <FontAwesomeIcon icon={faChevronDown} className={styles.chevron} />
       </button>
       <div id={menuId} className={styles.menu} hidden={!open}>
-        <Link href="/admin/groups" onClick={() => setOpen(false)}>
+        <Link href="/admin/groups" onClick={close}>
           <FontAwesomeIcon icon={faUserGroup} /> Groups
         </Link>
-        <Link href="/admin/limit-groups" onClick={() => setOpen(false)}>
+        <Link href="/admin/limit-groups" onClick={close}>
           <FontAwesomeIcon icon={faUsers} /> Limit Groups
         </Link>
-        <Link href="/admin/users" onClick={() => setOpen(false)}>
+        <Link href="/admin/users" onClick={close}>
           <FontAwesomeIcon icon={faUser} /> Users
         </Link>
       </div>
