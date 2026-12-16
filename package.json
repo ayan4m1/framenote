@@ -21,6 +21,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "bcryptjs": "^3.0.3",
+    "bottleneck": "^2.19.5",
     "inquirer": "9",
     "next": "16.5.1",
     "nodemailer": "^10.6.6",

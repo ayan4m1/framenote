@@ -1,3 +1,4 @@
+import Bottleneck from 'bottleneck';
 import {
   createBoss,
   ensureQueues,
@@ -17,30 +18,7 @@ import { sendPasswordReset } from './jobs/sendPasswordReset';
 // Transcodes and clip renders share one pool of ffmpeg slots. Each queue can
 // hold that many jobs at once, but only WORKER_THREADS of them run ffmpeg.
 const WORKER_THREADS = Math.max(1, Number(process.env.WORKER_THREADS) || 2);
-const ffmpegSlots = createLimiter(WORKER_THREADS);
-
-function createLimiter(limit: number) {
-  let active = 0;
-  const waiting: (() => void)[] = [];
-  return async function <T>(task: () => Promise<T>): Promise<T> {
-    if (active >= limit) {
-      await new Promise<void>((resolve) => waiting.push(resolve));
-    } else {
-      active++;
-    }
-    try {
-      return await task();
-    } finally {
-      // Hand the slot straight to the next waiter, or free it.
-      const next = waiting.shift();
-      if (next) {
-        next();
-      } else {
-        active--;
-      }
-    }
-  };
-}
+const ffmpegSlots = new Bottleneck({ maxConcurrent: WORKER_THREADS });
 
 const boss = createBoss({ maintenance: true });
 boss.on('error', (error) => console.error('pg-boss error', error));
@@ -53,7 +31,7 @@ await boss.work<ProcessVideoJob>(
   { localConcurrency: WORKER_THREADS },
   async (jobs) => {
     for (const job of jobs) {
-      await ffmpegSlots(() => processVideo(job.data.videoId));
+      await ffmpegSlots.schedule(() => processVideo(job.data.videoId));
     }
   }
 );
@@ -63,7 +41,7 @@ await boss.work<RenderClipJob>(
   { localConcurrency: WORKER_THREADS },
   async (jobs) => {
     for (const job of jobs) {
-      await ffmpegSlots(() => renderClip(job.data.clipId));
+      await ffmpegSlots.schedule(() => renderClip(job.data.clipId));
     }
   }
 );
