@@ -3,11 +3,15 @@ import { prisma } from '@/lib/prisma';
 import { editableBy } from '@/lib/videos';
 
 const POLL_MS = 2000;
+const MAX_WATCHED_CLIPS = 100;
 
 // Server-sent events with the video's processing status and progress, and
 // the status of any clips rendering from it. Polls the database, since the
 // worker updates status outside of this process; closes once the video is
 // READY or FAILED and no clip is still PROCESSING.
+//
+// `?clips=<id>,<id>` names clips the client saw rendering, so their final
+// status is sent even if they settled before the stream connected.
 export async function GET(
   request: Request,
   ctx: RouteContext<'/api/videos/[videoId]/events'>
@@ -19,7 +23,10 @@ export async function GET(
   const { videoId } = await ctx.params;
 
   // Clips seen rendering stay in the payload so their final status is sent.
-  const watched = new Set<string>();
+  const requested = new URL(request.url).searchParams.get('clips');
+  const watched = new Set<string>(
+    requested ? requested.split(',').slice(0, MAX_WATCHED_CLIPS) : []
+  );
   const readStatus = async () => {
     const video = await prisma.video.findFirst({
       where: { id: videoId, ...editableBy(user.id) },
