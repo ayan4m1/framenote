@@ -4051,7 +4051,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"esbuild@npm:~0.28.0":
+"esbuild@npm:^0.28.2, esbuild@npm:~0.28.0":
   version: 0.28.2
   resolution: "esbuild@npm:0.28.2"
   dependencies:
@@ -4777,6 +4777,7 @@ __metadata:
     commitizen: "npm:4.0.3"
     commitlint: "npm:^21.3.0"
     dotenv: "npm:^18.0.10"
+    esbuild: "npm:^0.28.2"
     eslint: "npm:^10"
     eslint-config-next: "npm:16.5.1"
     husky: "npm:^9.1.7"

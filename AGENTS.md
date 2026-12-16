@@ -23,3 +23,9 @@ If prettier auto-fixes a whitespace or formatting issue, do not revert the chang
 Do not use inline/braceless if statements.
 
 <!-- END:formatting -->
+
+<!-- BEGIN:esbuild -->
+
+Whenever adding or removing a script from the worker image, make sure to update the "entryPoints" property in esbuild.config.mjs.
+
+<!-- END:esbuild -->
