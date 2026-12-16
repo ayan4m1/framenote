@@ -12,7 +12,7 @@ RUN npm install -gy corepack && \
 FROM deps AS build
 COPY . .
 RUN yarn prisma generate \
- && node esbuild.config.mjs \
+ && node esbuild.config.ts \
  && yarn workspaces focus --all --production
 
 FROM node:lts-slim AS runner
