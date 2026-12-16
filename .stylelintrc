@@ -1,4 +1,4 @@
 {
   "defaultSeverity": "warning",
-  "extends": "stylelint-config-recommended"
+  "extends": ["stylelint-config-recommended", "stylelint-config-css-modules"]
 }
