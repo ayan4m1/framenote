@@ -19,10 +19,10 @@
 
 /* Visible on hover/focus, and always once anything is selected (the grid
    sets data-selecting) or on touch screens. */
-.wrapper:hover .select,
 .select:focus-visible,
 .select:checked,
-:global([data-selecting]) .select {
+:global([data-selecting]) .select,
+.wrapper:hover .select {
   opacity: 1;
 }
 
@@ -30,11 +30,6 @@
   .select {
     opacity: 1;
   }
-}
-
-.wrapper[data-selected] .thumb {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .card {
@@ -58,6 +53,11 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.wrapper[data-selected] .thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .duration {
