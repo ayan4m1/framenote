@@ -5,6 +5,8 @@ import { pipeline } from 'node:stream/promises';
 import type { ProcessingPhase } from '@/generated/prisma/enums';
 import { SPRITE } from '@/lib/media';
 import { prisma } from '@/lib/prisma';
+import { formatMs } from '@/lib/time';
+import { formatBytes } from '@/lib/uploads';
 import { poster, probe, sprite, transcode } from '../ffmpeg';
 import { mediaDir, mediaPath, uploadInfoPath, uploadPath } from '../paths';
 
@@ -92,8 +94,13 @@ export async function processVideo(videoId: string) {
   const video = mediaPath(videoId, 'video');
   const partial = `${video}.partial.mp4`;
   const report = createProgressReporter(videoId);
+  const startedAt = Date.now();
 
   try {
+    const { size: uploadSize } = await stat(input);
+    console.log(
+      `process-video ${videoId} started: upload ${formatBytes(uploadSize)}`
+    );
     const source = await probe(input);
     if (!source.hasVideo) {
       throw new Error('The file has no video stream.');
@@ -148,9 +155,18 @@ export async function processVideo(videoId: string) {
       }
     });
 
+    const elapsed = `${((Date.now() - startedAt) / 1000).toFixed(1)} s`;
     if (count === 0) {
       // Deleted while processing; the delete-media job may have run already.
       await rm(outDir, { recursive: true, force: true });
+      console.log(
+        `process-video ${videoId} discarded: video was deleted during processing (took ${elapsed})`
+      );
+    } else {
+      const { size } = await stat(video);
+      console.log(
+        `process-video ${videoId} ready: ${formatMs(output.durationMs)}, ${output.width}x${output.height} @ ${output.fps ? Number(output.fps.toFixed(2)) : '?'} fps, ${formatBytes(size)}, took ${elapsed}`
+      );
     }
     await rm(input, { force: true });
     await rm(uploadInfoPath(videoId), { force: true });

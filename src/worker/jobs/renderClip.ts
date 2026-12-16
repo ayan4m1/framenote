@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { prisma } from '@/lib/prisma';
 import { lockUser, storageUsed, uploadLimits } from '@/lib/storage';
+import { formatMs, formatMsPrecise } from '@/lib/time';
 import { formatBytes } from '@/lib/uploads';
 import { clipOptions } from '@/lib/validation';
 import { buildClipFilter, clipLabel } from '../clipFilter';
@@ -69,10 +70,16 @@ export async function renderClip(clipId: string) {
   });
   // Deleted before the job ran.
   if (!clip) {
+    console.log(`render-clip ${clipId} skipped: clip was deleted`);
     return;
   }
 
   const { videoId, createdById, video } = clip;
+  const startedAt = Date.now();
+  const range = `${formatMsPrecise(clip.startMs)}–${formatMsPrecise(clip.endMs)}`;
+  console.log(
+    `render-clip ${clipId} started: video ${videoId}, ${range}, options ${JSON.stringify(clip.options)}`
+  );
   const output = clipPath(videoId, clipId);
   const partial = `${output}.partial.mp4`;
   const workDir = await mkdtemp(path.join(tmpdir(), 'framenote-clip-'));
@@ -148,8 +155,18 @@ export async function renderClip(clipId: string) {
       return { status: count ? ('ready' as const) : ('deleted' as const) };
     });
 
-    if (result.status !== 'ready') {
+    const elapsed = `${((Date.now() - startedAt) / 1000).toFixed(1)} s`;
+    if (result.status === 'ready') {
+      console.log(
+        `render-clip ${clipId} ready: ${formatMs(durationMs)}, ${formatBytes(size)}, took ${elapsed}`
+      );
+    } else {
       await rm(output, { force: true });
+    }
+    if (result.status === 'deleted') {
+      console.log(
+        `render-clip ${clipId} discarded: clip was deleted during render (took ${elapsed})`
+      );
     }
     if (result.status === 'too-large') {
       await markFailed(
