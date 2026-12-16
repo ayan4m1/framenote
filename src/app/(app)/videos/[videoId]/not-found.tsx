@@ -6,7 +6,7 @@ export default function VideoNotFound() {
     <div className={styles.message}>
       <h1>Video not found</h1>
       <p>
-        It may have been deleted. <Link href="/">Back to the library</Link>
+        It may have been deleted. <Link href="/">Back to your library</Link>
       </p>
     </div>
   );
