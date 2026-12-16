@@ -74,6 +74,11 @@ async function VideoDetail({
   // Group members can edit too; deleting and choosing groups stay with the
   // uploader, whose tags apply.
   const isUploader = video.uploaderId === user.id;
+  // Server actions have to be bound with .bind (not wrapped in a closure) to
+  // be passed to client components.
+  const bind = <A extends unknown[], R>(
+    action: (videoId: string, ...args: A) => R
+  ): ((...args: A) => R) => action.bind(null, video.id);
   const [tags, allTags] = await Promise.all([
     listVideoTags(video.id),
     listTags(video.uploaderId)
@@ -82,17 +87,12 @@ async function VideoDetail({
   const header = (
     <div className={styles.header}>
       <div className={styles.titleBlock}>
-        <VideoTitle
-          title={video.title}
-          rename={renameVideo.bind(null, video.id)}
-        />
+        <VideoTitle title={video.title} rename={bind(renameVideo)} />
         <VideoTags
           tags={tags}
           allTags={allTags}
-          add={
-            video.status === 'READY' ? addTag.bind(null, video.id) : undefined
-          }
-          remove={removeTag.bind(null, video.id)}
+          add={video.status === 'READY' ? bind(addTag) : undefined}
+          remove={bind(removeTag)}
         />
       </div>
       <div className={styles.headerActions}>
@@ -106,9 +106,7 @@ async function VideoDetail({
             <FontAwesomeIcon icon={faDownload} /> Download original
           </a>
         )}
-        {isUploader && (
-          <DeleteVideoButton action={deleteVideo.bind(null, video.id)} />
-        )}
+        {isUploader && <DeleteVideoButton action={bind(deleteVideo)} />}
       </div>
     </div>
   );
@@ -129,7 +127,7 @@ async function VideoDetail({
             progressPct: video.progressPct,
             phaseStartedAt: video.phaseStartedAt?.toISOString() ?? null
           }}
-          retry={retryProcessing.bind(null, video.id)}
+          retry={bind(retryProcessing)}
         />
       </>
     );
@@ -162,57 +160,50 @@ async function VideoDetail({
         video={video}
         annotations={annotations}
         actions={{
-          create: createAnnotation.bind(null, video.id),
-          update: updateAnnotation.bind(null, video.id),
-          remove: deleteAnnotation.bind(null, video.id)
+          create: bind(createAnnotation),
+          update: bind(updateAnnotation),
+          remove: bind(deleteAnnotation)
         }}
         drawings={drawings}
         drawingActions={{
-          create: createDrawing.bind(null, video.id),
-          update: updateDrawing.bind(null, video.id),
-          remove: deleteDrawing.bind(null, video.id)
+          create: bind(createDrawing),
+          update: bind(updateDrawing),
+          remove: bind(deleteDrawing)
         }}
         pausePoints={pausePoints}
         pausePointActions={{
-          create: createPausePoint.bind(null, video.id),
-          move: movePausePoint.bind(null, video.id),
-          remove: deletePausePoint.bind(null, video.id)
+          create: bind(createPausePoint),
+          move: bind(movePausePoint),
+          remove: bind(deletePausePoint)
         }}
         timeRescales={timeRescales}
         timeRescaleActions={{
-          create: createTimeRescale.bind(null, video.id),
-          remove: deleteTimeRescale.bind(null, video.id)
+          create: bind(createTimeRescale),
+          remove: bind(deleteTimeRescale)
         }}
         comments={comments}
         commentActions={{
-          create: createComment.bind(null, video.id),
-          reply: replyToComment.bind(null, video.id),
-          setResolved: setCommentResolved.bind(null, video.id),
-          remove: deleteComment.bind(null, video.id)
+          create: bind(createComment),
+          reply: bind(replyToComment),
+          setResolved: bind(setCommentResolved),
+          remove: bind(deleteComment)
         }}
-        toolbarExtra={
-          <ExportClipButton create={createClip.bind(null, video.id)} />
-        }
+        toolbarExtra={<ExportClipButton create={bind(createClip)} />}
       />
       <ClipsPanel
         videoId={video.id}
         title={video.title}
         clips={clips}
-        remove={deleteClip.bind(null, video.id)}
-        createShare={createClipShareLink.bind(null, video.id)}
-        revokeShare={revokeShareLink.bind(null, video.id)}
+        remove={bind(deleteClip)}
+        createShare={bind(createClipShareLink)}
+        revokeShare={bind(revokeShareLink)}
       />
       <ShareLinks
         links={shareLinks}
-        create={createShareLink.bind(null, video.id)}
-        revoke={revokeShareLink.bind(null, video.id)}
+        create={bind(createShareLink)}
+        revoke={bind(revokeShareLink)}
       />
-      {groups && (
-        <EditorGroups
-          groups={groups}
-          set={setEditorGroup.bind(null, video.id)}
-        />
-      )}
+      {groups && <EditorGroups groups={groups} set={bind(setEditorGroup)} />}
     </>
   );
 }
