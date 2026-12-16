@@ -53,8 +53,8 @@ export function ClipsPanel({
       <h2>Clips</h2>
       {clips.length === 0 ? (
         <p className={styles.hint}>
-          Use Export clip under the player to render the A–B loop (or the whole
-          video) as a downloadable MP4.
+          Use Export clip under the player to render the whole video (or
+          selected A-B loop) as a downloadable MP4.
         </p>
       ) : (
         <ul className={styles.clipList}>

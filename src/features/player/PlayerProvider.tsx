@@ -16,7 +16,7 @@ import { parseTime } from '@/lib/time';
 
 type TimeRescaleRange = { startMs: number; endMs: number; factor: number };
 
-// A–B loop; it plays only once both ends are set.
+// A-B loop; it plays only once both ends are set.
 export type Loop = { aMs: number | null; bMs: number | null };
 
 export const SPEEDS = [0.25, 0.5, 1, 1.5, 2] as const;

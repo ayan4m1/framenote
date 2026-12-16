@@ -14,7 +14,7 @@ import type { ClipInput, ClipOptions } from '@/lib/validation';
 import { PAUSE_HOLD_MS } from './constants';
 import styles from './clips.module.css';
 
-// Exports the A–B loop, or the whole video when no full loop is set. Lives in
+// Exports the A-B loop, or the whole video when no full loop is set. Lives in
 // the player toolbar, inside the workspace providers.
 export function ExportClipButton({
   create

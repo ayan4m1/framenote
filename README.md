@@ -34,7 +34,7 @@ A self-hosted video review app: upload videos, let the server transcode them, th
 3. The `worker` picks up the job, reads the raw upload from the `uploads` volume, and writes the processed MP4, `poster.jpg` and `sprite.jpg` to the `media` volume.
 4. Caddy serves the processed files from `/media/*`.
 
-Clip exports work the same way: **Export clip** under the player enqueues a `render-clip` job, and the worker re-encodes the A–B loop (or the whole video) from the processed MP4, optionally burning in annotations, applying time scaling and holding 5 s at each pause point. It writes `clips/<clipId>.mp4` next to the video. Clip sizes count toward the total quota of the user who exported them, and each clip must fit their per-file limit.
+Clip exports work the same way: **Export clip** under the player enqueues a `render-clip` job, and the worker re-encodes the A-B loop (or the whole video) from the processed MP4, optionally burning in annotations, applying time scaling and holding 5 s at each pause point. It writes `clips/<clipId>.mp4` next to the video. Clip sizes count toward the total quota of the user who exported them, and each clip must fit their per-file limit.
 
 ### Startup order
 

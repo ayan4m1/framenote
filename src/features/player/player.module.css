@@ -200,7 +200,7 @@
   pointer-events: none;
 }
 
-/* A–B loop: a band behind the rail; dashed until B is set. */
+/* A-B loop: a band behind the rail; dashed until B is set. */
 .loopRange {
   position: absolute;
   top: 50%;
