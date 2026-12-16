@@ -49,3 +49,5 @@ next-env.d.ts
 
 # dev media bind mount (docker-compose.dev.yml)
 /.media/
+
+dist/
