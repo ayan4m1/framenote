@@ -95,13 +95,21 @@ Password reset links point at `PUBLIC_URL` and expire after an hour. Under `yarn
 
 `DATABASE_URL` in the template is only used by tools on the host (see [Local development](#local-development)); containers get their own from `docker-compose.yml`. Compose refuses to start if `SESSION_SECRET` or `MAX_UPLOAD_SIZE` is unset.
 
-### 2. Build and start
+### 2. Start
+
+To pull the latest pre-built images from ghcr.io for you, run:
+
+```bash
+docker compose up -d
+```
+
+If you want to build a dev snapshot, use:
 
 ```bash
 docker compose up -d --build
 ```
 
-The first build takes a few minutes (it installs dependencies, builds Next.js, and bundles the worker). Check progress with:
+Check the status of the services with:
 
 ```bash
 docker compose ps
@@ -140,6 +148,9 @@ docker compose down -v
 
 # Open a psql shell
 docker compose exec db psql -U framenote framenote
+
+# Output the logs from the web and worker containers
+docker compose logs -f web worker
 ```
 
 ## Local development
