@@ -37,6 +37,7 @@
   "devDependencies": {
     "@commitlint/config-conventional": "^21.3.0",
     "@commitlint/cz-commitlint": "^21.3.0",
+    "@types/inquirer": "^9",
     "@types/node": "20.19.43",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",

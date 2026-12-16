@@ -6,54 +6,31 @@
 // Prompts for the role (unless --role is given) and password when run in a
 // terminal; otherwise the role defaults to user and the password is read from
 // the first line of stdin (e.g. `printf '%s\n' "$PW" | yarn user:create ...`).
+import inquirer from 'inquirer';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import type { UserRole } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/prisma';
 import { createUser } from '@/lib/users';
 
-function promptHidden(question: string) {
-  return new Promise<string>((resolve) => {
-    const { stdin, stdout } = process;
-    let value = '';
-    const done = () => {
-      stdin.off('data', onData);
-      stdin.setRawMode(false);
-      stdin.pause();
-      stdout.write('\n');
-    };
-    const onData = (chunk: string) => {
-      for (const char of chunk) {
-        if (char === '\r' || char === '\n') {
-          done();
-          resolve(value);
-          return;
-        }
-        if (char === '\u0003') {
-          done();
-          process.exit(130);
-        }
-        if (char === '\u007f' || char === '\b') {
-          value = value.slice(0, -1);
-        } else {
-          value += char;
-        }
-      }
-    };
-    stdout.write(question);
-    stdin.setEncoding('utf8');
-    stdin.setRawMode(true);
-    stdin.resume();
-    stdin.on('data', onData);
-  });
-}
-
 async function readPassword() {
   if (process.stdin.isTTY) {
-    const password = await promptHidden('Password: ');
-    if (password !== (await promptHidden('Confirm password: '))) {
-      throw new Error('Passwords don’t match.');
-    }
+    const { password } = await inquirer.prompt<{ password: string }>([
+      {
+        type: 'password',
+        name: 'password',
+        message: 'Password:',
+        mask: '*'
+      },
+      {
+        type: 'password',
+        name: 'confirm',
+        message: 'Confirm password:',
+        mask: '*',
+        validate: (confirm: string, answers?: { password: string }) =>
+          confirm === answers?.password || 'Passwords don’t match.'
+      }
+    ]);
     return password;
   }
   const lines = createInterface({ input: process.stdin });
@@ -73,22 +50,19 @@ async function readRole(): Promise<UserRole> {
   if (!process.stdin.isTTY) {
     return 'USER';
   }
-  const prompt = createInterface({
-    input: process.stdin,
-    output: process.stdout
-  });
-  try {
-    for (;;) {
-      const answer = await prompt.question('Role (user/admin) [user]: ');
-      const role = answer.trim() ? parseRole(answer) : 'USER';
-      if (role) {
-        return role;
-      }
-      console.error('Enter "user" or "admin".');
+  const { role } = await inquirer.prompt<{ role: UserRole }>([
+    {
+      type: 'list',
+      name: 'role',
+      message: 'Role:',
+      choices: [
+        { name: 'user', value: 'USER' },
+        { name: 'admin', value: 'ADMIN' }
+      ],
+      default: 'USER'
     }
-  } finally {
-    prompt.close();
-  }
+  ]);
+  return role;
 }
 
 async function main() {
