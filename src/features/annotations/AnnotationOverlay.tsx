@@ -14,7 +14,7 @@ import {
 import styles from './annotations.module.css';
 
 // Boxes smaller than this (as a fraction of the frame) count as a click,
-// which toggles playback instead of starting an annotation.
+// which toggles playback instead of placing an annotation.
 const MIN_BOX = 0.01;
 // Default on-screen time for a new annotation; editable in the form.
 export const DEFAULT_DURATION_MS = 2000;
@@ -91,6 +91,8 @@ export function AnnotationOverlay() {
     readOnly,
     selectedId,
     select,
+    placing,
+    setPlacing,
     draft,
     setDraft,
     colorOf,
@@ -112,12 +114,15 @@ export function AnnotationOverlay() {
   };
 
   const visible = annotations.filter((a) => isVisibleAt(a, currentMs));
+  // Dragging draws a box only after "Add text annotation" was clicked.
+  const creating = placing && !readOnly;
 
   return (
     <div
       ref={overlay}
       className={styles.overlay}
       data-readonly={readOnly || undefined}
+      data-placing={creating || undefined}
       onPointerDown={(event) => {
         if (event.button !== 0) {
           return;
@@ -127,7 +132,7 @@ export function AnnotationOverlay() {
         setDrag({ x0: x, y0: y, x1: x, y1: y, startMs: currentMs });
       }}
       onPointerMove={(event) => {
-        if (!drag || readOnly) {
+        if (!drag || !creating) {
           return;
         }
         const { x, y } = pointAt(event);
@@ -144,8 +149,11 @@ export function AnnotationOverlay() {
         }
         const rect = toRect(drag);
         setDrag(null);
-        if (readOnly || rect.width < MIN_BOX || rect.height < MIN_BOX) {
+        if (!creating) {
           toggle();
+          return;
+        }
+        if (rect.width < MIN_BOX || rect.height < MIN_BOX) {
           return;
         }
         const next: AnnotationDraft = {
@@ -155,6 +163,7 @@ export function AnnotationOverlay() {
           color: DEFAULT_ANNOTATION_COLOR
         };
         select(null);
+        setPlacing(false);
         setDraft(next);
       }}
     >
@@ -248,7 +257,7 @@ export function AnnotationOverlay() {
           </button>
         );
       })}
-      {haltedAtMs !== null && !drag && !draft && (
+      {haltedAtMs !== null && !creating && !draft && (
         <div className={styles.halted}>
           <FontAwesomeIcon icon={faPause} /> Paused · click to continue
         </div>
@@ -260,7 +269,7 @@ export function AnnotationOverlay() {
           style={boxStyle(draft, draft.color)}
         />
       )}
-      {drag && !readOnly && (
+      {drag && creating && (
         <div className={styles.box} data-draft style={boxStyle(toRect(drag))} />
       )}
     </div>

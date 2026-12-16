@@ -3,12 +3,14 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faCheck,
+  faFont,
   faPause,
   faPen,
   faTrash,
   faXmark
 } from '@fortawesome/free-solid-svg-icons';
 import { useState, type CSSProperties } from 'react';
+import { useDrawings } from '@/features/drawings/DrawingsProvider';
 import { usePausePoints } from '@/features/pause-points/PausePointsProvider';
 import { usePlayer } from '@/features/player/PlayerProvider';
 import { formatMs } from '@/lib/time';
@@ -23,20 +25,46 @@ import type { Annotation, AnnotationPatch } from './types';
 import styles from './annotations.module.css';
 
 export function AnnotationList() {
-  const { annotations, error } = useAnnotations();
+  const { annotations, readOnly, placing, setPlacing, draft, error } =
+    useAnnotations();
+  const drawings = useDrawings();
 
   return (
     <section className={styles.list}>
       <h2 className={styles.listTitle}>
         Annotations <span className={styles.count}>{annotations.length}</span>
       </h2>
+      {!readOnly &&
+        !draft &&
+        (placing ? (
+          <div className={styles.placing}>
+            <p className={styles.hint}>Drag on the video to place the box.</p>
+            <button type="button" onClick={() => setPlacing(false)}>
+              <FontAwesomeIcon icon={faXmark} /> Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={styles.add}
+            onClick={() => {
+              // One thing at a time: close any open drawing.
+              if (drawings.editing) {
+                drawings.cancel();
+              }
+              setPlacing(true);
+            }}
+          >
+            <FontAwesomeIcon icon={faFont} /> Add text annotation
+          </button>
+        ))}
       {error && (
         <p role="alert" className={styles.error}>
           {error}
         </p>
       )}
       {annotations.length === 0 ? (
-        <p className={styles.hint}>Drag on the video to add one.</p>
+        <p className={styles.hint}>Mark a region of the video with a note.</p>
       ) : (
         <ol>
           {annotations.map((annotation) => (
@@ -162,11 +190,10 @@ function AnnotationItem({ annotation }: { annotation: Annotation }) {
           </div>
         </form>
       ) : (
-        selected &&
         !readOnly &&
         !annotation.pending && (
           <div className={styles.itemActions}>
-            {!pausePoints.readOnly && (
+            {selected && !pausePoints.readOnly && (
               <button
                 type="button"
                 aria-label="Add pause point at start"

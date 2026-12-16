@@ -47,6 +47,9 @@ type AnnotationsContextValue = {
   readOnly: boolean;
   selectedId: number | null;
   select(id: number | null): void;
+  /** Whether dragging on the video draws a new annotation box. */
+  placing: boolean;
+  setPlacing(placing: boolean): void;
   draft: AnnotationDraft | null;
   setDraft(draft: AnnotationDraft | null): void;
   /** Color to draw an annotation with, including any unsaved preview. */
@@ -74,6 +77,7 @@ export function AnnotationsProvider({
   const [annotations, change] = useOptimistic(saved, applyChange);
   const [, startTransition] = useTransition();
   const [selectedId, select] = useState<number | null>(null);
+  const [placing, setPlacing] = useState(false);
   const [draft, setDraft] = useState<AnnotationDraft | null>(null);
   const [colorPreview, previewColor] = useState<{
     id: number;
@@ -97,6 +101,8 @@ export function AnnotationsProvider({
     readOnly: !actions,
     selectedId,
     select,
+    placing,
+    setPlacing,
     draft,
     setDraft,
     colorOf: (annotation) =>

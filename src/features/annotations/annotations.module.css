@@ -34,12 +34,13 @@
 .overlay {
   position: absolute;
   inset: 0;
-  cursor: crosshair;
+  cursor: pointer;
   touch-action: none;
 }
 
-.overlay[data-readonly] {
-  cursor: pointer;
+/* Placing a new annotation: drags draw a box, even over existing ones. */
+.overlay[data-placing] {
+  cursor: crosshair;
 }
 
 .box {
@@ -54,6 +55,11 @@
     transparent
   );
   cursor: pointer;
+}
+
+/* Drags draw a new box right over existing ones while placing. */
+.overlay[data-placing] .box {
+  pointer-events: none;
 }
 
 /* Saved boxes can be dragged to a new spot. */
@@ -244,6 +250,20 @@
 .error {
   font-size: 0.875rem;
   color: var(--danger);
+}
+
+.add {
+  align-self: flex-start;
+  margin-bottom: 12px;
+}
+
+/* Stands in for the add button while a box is being placed. */
+.placing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .list ol {

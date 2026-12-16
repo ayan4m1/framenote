@@ -157,6 +157,7 @@ export function DrawingsProvider({
         return;
       }
       // One thing at a time: drop any text annotation being placed.
+      annotations.setPlacing(false);
       annotations.setDraft(null);
       annotations.select(null);
       pause();

@@ -78,7 +78,7 @@ const SHORTCUTS: (ShortcutHelp & { owner?: boolean; comment?: boolean })[] = [
   { keys: 'P', action: 'Add pause point here', owner: true },
   { keys: 'C', action: 'Comment at current time', comment: true },
   { keys: 'Delete', action: 'Delete selected annotation', owner: true },
-  { keys: 'Esc', action: 'Cancel drawing / deselect' },
+  { keys: 'Esc', action: 'Cancel drawing / placing / deselect' },
   { keys: '?', action: 'Show / hide shortcuts' }
 ];
 
@@ -260,8 +260,16 @@ function WorkspaceShortcuts({
   onToggleHelp: () => void;
 }) {
   const player = usePlayer();
-  const { readOnly, selectedId, select, draft, setDraft, remove } =
-    useAnnotations();
+  const {
+    readOnly,
+    selectedId,
+    select,
+    placing,
+    setPlacing,
+    draft,
+    setDraft,
+    remove
+  } = useAnnotations();
   const drawings = useDrawings();
   const pausePoints = usePausePoints();
   const comments = useOptionalComments();
@@ -316,6 +324,8 @@ function WorkspaceShortcuts({
         onToggleHelp();
       } else if (drawings.editing) {
         drawings.cancel();
+      } else if (placing) {
+        setPlacing(false);
       } else if (draft) {
         setDraft(null);
       } else if (selectedId !== null) {
