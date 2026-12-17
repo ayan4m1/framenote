@@ -49,7 +49,8 @@ export async function isPasswordResetTokenValid(token: string) {
 }
 
 export type ResetPasswordResult =
-  { ok: true; userId: number } | { ok: false; error: string };
+  | { ok: true; userId: number }
+  | { ok: false; error: string };
 
 const INVALID_TOKEN = 'This reset link is invalid or has expired.';
 
