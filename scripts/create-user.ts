@@ -3,7 +3,7 @@
 //   yarn user:create <email> [--name "Jane Doe"] [--role user|admin]
 //   docker compose exec worker node dist/create-user.mjs <email> [--name ...]
 //
-// Prompts for the role (unless --role is given) and password when run in a
+// Prompts for the password and role (unless --role is given) when run in a
 // terminal; otherwise the role defaults to user and the password is read from
 // the first line of stdin (e.g. `printf '%s\n' "$PW" | yarn user:create ...`).
 import inquirer from 'inquirer';
