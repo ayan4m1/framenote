@@ -14,6 +14,7 @@ x-web-env: &web-env
   PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
   SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
   SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+  PASSWORD_RESET_TTL_MS: ${PASSWORD_RESET_TTL_MS:-3600000}
 
 x-worker-env: &worker-env
   WORKER_THREADS: ${WORKER_THREADS:-2} # concurrent ffmpeg jobs (transcodes + clip renders)

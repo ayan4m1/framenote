@@ -6,7 +6,9 @@ import { hashPassword } from '@/lib/password';
 import { prisma } from '@/lib/prisma';
 import { emailInput, passwordInput } from '@/lib/validation';
 
-export const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
+// Password reset tokens expire after one hour by default
+export const PASSWORD_RESET_TTL_MS =
+  Number(process.env.PASSWORD_RESET_TTL_MS) || 60 * 60 * 1000;
 
 function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex');
