@@ -40,10 +40,15 @@ Clip exports work the same way: **Export clip** under the player enqueues a `ren
 
 Compose enforces the dependencies, so a plain `docker compose up` starts things in the right order:
 
-```
-db (healthy) ──► migrate (completed) ──► web (healthy) ──► tusd ──► gateway
-                                    └──► worker
-init-volumes (completed) ──► web, worker, tusd
+```mermaid
+graph TD;
+   db-->migrate;
+   migrate-->web;
+   web-->tusd;
+   tusd-->gateway;
+   init-volumes-->web;
+   init-volumes-->worker;
+   init-volumes-->tusd;
 ```
 
 `web` reports healthy once `GET /api/health` responds. Migrations run on every `up`, so new migrations are applied automatically after you pull and rebuild.
