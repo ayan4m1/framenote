@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { requireAdmin } from '@/lib/auth';
-import { getGroup } from '@/lib/dal/groups';
+import { getGroup, listGroupVideos } from '@/lib/dal/groups';
 import {
   addGroupMember,
   deleteGroup,
@@ -13,6 +13,7 @@ import {
 import { GroupForm } from '../../../_components/GroupForm';
 import { DeleteGroupButton } from '../../../_components/DeleteGroupButton';
 import { GroupMembers } from '../../../_components/GroupMembers';
+import { GroupVideos } from '../../../_components/GroupVideos';
 import { searchUsers } from '../../users/actions';
 import styles from '../../../manage.module.css';
 
@@ -39,6 +40,7 @@ async function GroupDetail({
   if (!group) {
     notFound();
   }
+  const videos = await listGroupVideos(group.id);
 
   return (
     <>
@@ -68,6 +70,8 @@ async function GroupDetail({
           suggest={searchUsers}
         />
       </section>
+
+      <GroupVideos videos={videos} />
     </>
   );
 }

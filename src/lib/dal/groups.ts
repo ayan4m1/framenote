@@ -35,6 +35,25 @@ export function getGroup(id: number) {
   });
 }
 
+// Videos shared with the group for editing, newest first.
+export function listGroupVideos(groupId: number) {
+  return prisma.video.findMany({
+    where: { editorGroups: { some: { id: groupId } } },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      createdAt: true,
+      uploader: { select: { email: true, name: true } }
+    },
+    orderBy: [{ createdAt: 'desc' }, { id: 'asc' }]
+  });
+}
+
+export type GroupVideoSummary = Awaited<
+  ReturnType<typeof listGroupVideos>
+>[number];
+
 // Groups the user owns or belongs to, for /groups.
 export async function listMyGroups(userId: number) {
   const groups = await prisma.userGroup.findMany({

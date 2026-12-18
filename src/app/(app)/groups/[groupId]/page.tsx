@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { requireUser } from '@/lib/auth';
-import { getMyGroup } from '@/lib/dal/groups';
+import { getMyGroup, listGroupVideos } from '@/lib/dal/groups';
 import {
   addGroupMember,
   deleteGroup,
@@ -13,6 +13,7 @@ import {
 import { GroupForm } from '../../_components/GroupForm';
 import { DeleteGroupButton } from '../../_components/DeleteGroupButton';
 import { GroupMembers } from '../../_components/GroupMembers';
+import { GroupVideos } from '../../_components/GroupVideos';
 import styles from '../../manage.module.css';
 
 export const metadata: Metadata = { title: 'Group · Framenote' };
@@ -38,6 +39,7 @@ async function GroupDetail({
   }
   // Members see the group read-only; only its owner manages it.
   const isOwner = group.ownerId === user.id;
+  const videos = await listGroupVideos(group.id);
 
   return (
     <>
@@ -75,6 +77,8 @@ async function GroupDetail({
           <GroupMembers members={group.users} ownerId={group.ownerId} />
         )}
       </section>
+
+      <GroupVideos videos={videos} />
     </>
   );
 }
