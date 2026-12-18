@@ -1,3 +1,5 @@
+import { MAX_DRAWING_BYTES } from '@/features/drawings/constants';
+
 import type { NextConfig } from 'next';
 
 // In production Caddy proxies /files/* to tusd and serves /media/*. Under
@@ -14,9 +16,9 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   experimental: {
     serverActions: {
-      // Drawn annotations upload their PNG through a server action; leaves
+      // Drawn annotations upload their PNG through a server action; leave
       // room for MAX_DRAWING_BYTES plus multipart overhead.
-      bodySizeLimit: '5mb'
+      bodySizeLimit: `${MAX_DRAWING_BYTES / 1000 / 1000 + 1}mb`
     }
   },
   async rewrites() {
