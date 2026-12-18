@@ -44,7 +44,7 @@ export function NewUserForm({
 
   return (
     <form onSubmit={submit} className={styles.form}>
-      <div className={styles.fields}>
+      <div className={styles.stackedFields}>
         <label className={styles.field}>
           <span>Email</span>
           <input name="email" type="email" autoComplete="off" required />

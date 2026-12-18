@@ -1,5 +1,6 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRightFromBracket } from '@fortawesome/free-solid-svg-icons';
+import Link from 'next/link';
 import { logout } from '@/app/(auth)/login/actions';
 import { getCurrentUser } from '@/lib/auth';
 import { AdminMenu } from './AdminMenu';
@@ -15,7 +16,9 @@ export async function UserMenu() {
     <div className={styles.menu}>
       {user.role === 'ADMIN' && <AdminMenu />}
       <form action={logout} className={styles.menu}>
-        <span className={styles.name}>{user.name ?? user.email}</span>
+        <Link href="/preferences" className={styles.name} title="Preferences">
+          {user.name ?? user.email}
+        </Link>
         <button type="submit">
           <FontAwesomeIcon icon={faRightFromBracket} /> Sign out
         </button>

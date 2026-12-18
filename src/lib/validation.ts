@@ -147,16 +147,19 @@ export const passwordInput = z
     'Password must be 72 bytes or fewer.'
   );
 
+const userName = z
+  .string()
+  .trim()
+  .max(100, 'Name must be 100 characters or fewer.');
+
 export const newUserInput = z.object({
   email: emailInput,
-  name: z
-    .string()
-    .trim()
-    .max(100, 'Name must be 100 characters or fewer.')
-    .optional()
-    .transform((name) => name || null),
+  name: userName.optional().transform((name) => name || null),
   password: passwordInput
 });
+
+// A blank name clears it, so the user is shown by email.
+export const userNameInput = userName.transform((name) => name || null);
 
 export type NewUserInput = z.input<typeof newUserInput>;
 

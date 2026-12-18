@@ -8,3 +8,7 @@
 .name {
   color: var(--muted);
 }
+
+.name:hover {
+  color: var(--foreground);
+}
