@@ -3,10 +3,10 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faChevronDown,
+  faLock,
   faPhotoFilm,
   faUser,
   faUserGroup,
-  faUsers,
   faUserShield
 } from '@fortawesome/free-solid-svg-icons';
 import Link from 'next/link';
@@ -61,7 +61,7 @@ export function AdminMenu() {
           <FontAwesomeIcon icon={faUserGroup} /> Groups
         </Link>
         <Link href="/admin/limit-groups" onClick={close}>
-          <FontAwesomeIcon icon={faUsers} /> Limit Groups
+          <FontAwesomeIcon icon={faLock} /> Limit Groups
         </Link>
         <Link href="/admin/users" onClick={close}>
           <FontAwesomeIcon icon={faUser} /> Users
