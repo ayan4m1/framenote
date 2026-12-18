@@ -21,7 +21,7 @@ x-web-env: &web-env
   MAX_DRAWING_SIDE: ${MAX_DRAWING_SIDE:-2048} # pixels
 
 x-worker-env: &worker-env
-  WORKER_THREADS: ${WORKER_THREADS:-2} # concurrent ffmpeg jobs (transcodes + clip renders)
+  WORKER_THREADS: ${WORKER_THREADS:-4} # concurrent ffmpeg jobs (transcodes + clip renders)
   SMTP_HOST: ${SMTP_HOST:-}
   SMTP_PORT: ${SMTP_PORT:-587}
   SMTP_USERNAME: ${SMTP_USERNAME:-}

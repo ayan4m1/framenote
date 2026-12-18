@@ -19,7 +19,7 @@ import { sendPasswordReset } from './jobs/sendPasswordReset';
 
 // Transcodes and clip renders share one pool of ffmpeg slots. Each queue can
 // hold that many jobs at once, but only WORKER_THREADS of them run ffmpeg.
-const WORKER_THREADS = Math.max(1, Number(process.env.WORKER_THREADS) || 2);
+const WORKER_THREADS = Math.max(1, Number(process.env.WORKER_THREADS) || 4);
 const ffmpegSlots = new Bottleneck({ maxConcurrent: WORKER_THREADS });
 
 const boss = createBoss({ maintenance: true });
