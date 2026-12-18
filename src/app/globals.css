@@ -95,7 +95,7 @@ a.button {
 
 button:disabled {
   opacity: 0.6;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 button.primary {
