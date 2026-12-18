@@ -5,9 +5,11 @@ x-app-env: &app-env
   DATABASE_URL: postgres://framenote:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/framenote
   MEDIA_DIR: /srv/media
   UPLOAD_DIR: /srv/uploads
-  # Quotas: checked by web on upload and by the worker after rendering a clip.
-  MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env}
+  # Max filesize for a single upload (default limit group)
+  MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:?set MAX_UPLOAD_SIZE in .env} # bytes; required
+  # Max filesize for a single upload (across all limit groups)
   UPLOAD_SIZE_CAP: ${UPLOAD_SIZE_CAP:-} # bytes; empty = MAX_UPLOAD_SIZE
+  # Max filesize for all videos owned by a user
   MAX_USER_UPLOAD_SIZE: ${MAX_USER_UPLOAD_SIZE:-2000000000} # bytes; 2 GB
 
 x-web-env: &web-env
@@ -15,6 +17,8 @@ x-web-env: &web-env
   SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
   SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
   PASSWORD_RESET_TTL_MS: ${PASSWORD_RESET_TTL_MS:-3600000}
+  MAX_DRAWING_BYTES: ${MAX_DRAWING_BYTES:-4000000} # bytes; 4MB
+  MAX_DRAWING_SIDE: ${MAX_DRAWING_SIDE:-2048} # pixels
 
 x-worker-env: &worker-env
   WORKER_THREADS: ${WORKER_THREADS:-2} # concurrent ffmpeg jobs (transcodes + clip renders)
