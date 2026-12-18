@@ -247,14 +247,17 @@ export type LibrarySort = (typeof LIBRARY_SORTS)[number];
 export const LIBRARY_VIEWS = ['mine', 'shared'] as const;
 export type LibraryView = (typeof LIBRARY_VIEWS)[number];
 
+// Optional status filter for the library and admin videos page.
+const videoStatusFilter = z
+  .enum(['UPLOADING', 'PROCESSING', 'READY', 'FAILED'])
+  .optional()
+  .catch(undefined);
+
 export const libraryQuery = z.object({
   view: z.enum(LIBRARY_VIEWS).catch('mine').default('mine'),
   q: z.string().trim().max(200).catch('').default(''),
   sort: z.enum(LIBRARY_SORTS).catch('newest').default('newest'),
-  status: z
-    .enum(['UPLOADING', 'PROCESSING', 'READY', 'FAILED'])
-    .optional()
-    .catch(undefined),
+  status: videoStatusFilter,
   tag: z
     .union([z.string(), z.array(z.string())])
     .optional()
@@ -269,11 +272,12 @@ export const libraryQuery = z.object({
 
 export type LibraryQuery = z.infer<typeof libraryQuery>;
 
-// The admin videos page's URL search params: title and owner (name or email)
-// filters, and a 1-based page. Malformed values fall back like libraryQuery.
+// The admin videos page's URL search params: title, owner (name or email)
+// and status filters, and a 1-based page. Malformed values fall back like libraryQuery.
 export const adminVideoQuery = z.object({
   q: z.string().trim().max(200).catch('').default(''),
   owner: z.string().trim().max(200).catch('').default(''),
+  status: videoStatusFilter,
   page: z.coerce.number().int().min(1).catch(1).default(1)
 });
 

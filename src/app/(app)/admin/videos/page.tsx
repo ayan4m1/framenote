@@ -50,7 +50,7 @@ async function Videos({
     );
   }
   if (videos.length === 0) {
-    const filtered = query.q || query.owner;
+    const filtered = query.q || query.owner || query.status;
     return (
       <p className={styles.hint}>
         {filtered ? 'No videos match these filters.' : 'No videos yet.'}
@@ -89,6 +89,9 @@ function pageHref(query: AdminVideoQuery, page: number) {
   }
   if (query.owner) {
     params.set('owner', query.owner);
+  }
+  if (query.status) {
+    params.set('status', query.status);
   }
   if (page > 1) {
     params.set('page', String(page));

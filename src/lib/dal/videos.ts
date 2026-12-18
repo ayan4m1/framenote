@@ -107,11 +107,12 @@ export async function listSharedVideos(userId: number, query = EMPTY_QUERY) {
 export const ADMIN_VIDEOS_PAGE_SIZE = 50;
 
 // Every user's uploads for the admin videos page, newest first, filtered by
-// title and by the uploader's name or email.
+// title, the uploader's name or email, and status.
 export async function listAllVideos(query: AdminVideoQuery) {
   const contains = (term: string) =>
     ({ contains: term, mode: 'insensitive' }) as const;
   const where = {
+    status: query.status,
     ...(query.q && { title: contains(query.q) }),
     ...(query.owner && {
       uploader: {

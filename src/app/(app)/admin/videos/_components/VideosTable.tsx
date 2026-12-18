@@ -64,7 +64,15 @@ export function VideosTable({
 
   return (
     <>
-      <div className={styles.actions}>
+      <div className={styles.bulkActions}>
+        {error && (
+          <span role="alert" className={styles.error}>
+            {error}
+          </span>
+        )}
+        {selected.length > 0 && (
+          <span className={styles.hint}>{selected.length} selected</span>
+        )}
         <button
           type="button"
           className="danger"
@@ -77,14 +85,6 @@ export function VideosTable({
           />{' '}
           Delete All
         </button>
-        {selected.length > 0 && (
-          <span className={styles.hint}>{selected.length} selected</span>
-        )}
-        {error && (
-          <span role="alert" className={styles.error}>
-            {error}
-          </span>
-        )}
       </div>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
