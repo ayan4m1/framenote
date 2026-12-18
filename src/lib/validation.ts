@@ -268,3 +268,13 @@ export const libraryQuery = z.object({
 });
 
 export type LibraryQuery = z.infer<typeof libraryQuery>;
+
+// The admin videos page's URL search params: title and owner (name or email)
+// filters, and a 1-based page. Malformed values fall back like libraryQuery.
+export const adminVideoQuery = z.object({
+  q: z.string().trim().max(200).catch('').default(''),
+  owner: z.string().trim().max(200).catch('').default(''),
+  page: z.coerce.number().int().min(1).catch(1).default(1)
+});
+
+export type AdminVideoQuery = z.infer<typeof adminVideoQuery>;

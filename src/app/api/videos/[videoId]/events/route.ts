@@ -29,7 +29,7 @@ export async function GET(
   );
   const readStatus = async () => {
     const video = await prisma.video.findFirst({
-      where: { id: videoId, ...editableBy(user.id) },
+      where: { id: videoId, ...editableBy(user) },
       select: {
         status: true,
         error: true,

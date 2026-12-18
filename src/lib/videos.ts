@@ -5,13 +5,16 @@ import { prisma } from '@/lib/prisma';
 import { enqueueDeleteMedia, enqueueProcessVideo } from '@/lib/queue';
 
 // Videos the user may edit: their own uploads, and videos shared with a
-// group they're in. Deleting a video and choosing its groups stay with the
-// uploader.
-export function editableBy(userId: number) {
+// group they're in; admins may edit any video. Deleting a video and choosing
+// its groups stay with the uploader.
+export function editableBy(user: Pick<CurrentUser, 'id' | 'role'>) {
+  if (user.role === 'ADMIN') {
+    return {} satisfies Prisma.VideoWhereInput;
+  }
   return {
     OR: [
-      { uploaderId: userId },
-      { editorGroups: { some: { users: { some: { id: userId } } } } }
+      { uploaderId: user.id },
+      { editorGroups: { some: { users: { some: { id: user.id } } } } }
     ]
   } satisfies Prisma.VideoWhereInput;
 }
@@ -23,13 +26,14 @@ export function grantableGroupsWhere(user: CurrentUser) {
   ) satisfies Prisma.UserGroupWhereInput;
 }
 
-// Shared by the video page and the library's bulk actions. Callers have
-// already checked the session; every query is scoped to `uploaderId`, so ids
-// the user doesn't own are ignored.
+// Shared by the video page, the library's bulk actions and the admin videos
+// page. Callers have already checked the session; every query is scoped to
+// `uploaderId`, so ids the user doesn't own are ignored. A null `uploaderId`
+// matches any uploader, for admin callers only.
 
-export async function deleteVideos(uploaderId: number, ids: string[]) {
+export async function deleteVideos(uploaderId: number | null, ids: string[]) {
   const videos = await prisma.video.findMany({
-    where: { id: { in: ids }, uploaderId },
+    where: { id: { in: ids }, uploaderId: uploaderId ?? undefined },
     select: { id: true }
   });
   const owned = videos.map((v) => v.id);
@@ -86,9 +90,16 @@ export async function untagVideos(
 }
 
 // Re-queues a FAILED video; the upload is kept on failure (processVideo.ts).
-export async function retryProcessing(uploaderId: number, videoId: string) {
+export async function retryProcessing(
+  uploaderId: number | null,
+  videoId: string
+) {
   const { count } = await prisma.video.updateMany({
-    where: { id: videoId, uploaderId, status: 'FAILED' },
+    where: {
+      id: videoId,
+      uploaderId: uploaderId ?? undefined,
+      status: 'FAILED'
+    },
     data: {
       status: 'PROCESSING',
       error: null,

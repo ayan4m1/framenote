@@ -1,8 +1,13 @@
 import 'server-only';
 import type { Prisma } from '@/generated/prisma/client';
+import type { CurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { storageUsed } from '@/lib/storage';
-import type { LibraryQuery, LibrarySort } from '@/lib/validation';
+import type {
+  AdminVideoQuery,
+  LibraryQuery,
+  LibrarySort
+} from '@/lib/validation';
 import { editableBy } from '@/lib/videos';
 
 // Not cached with 'use cache': the worker changes video status outside of
@@ -99,6 +104,50 @@ export async function listSharedVideos(userId: number, query = EMPTY_QUERY) {
   return groups.filter((group) => group.videos.length > 0);
 }
 
+export const ADMIN_VIDEOS_PAGE_SIZE = 50;
+
+// Every user's uploads for the admin videos page, newest first, filtered by
+// title and by the uploader's name or email.
+export async function listAllVideos(query: AdminVideoQuery) {
+  const contains = (term: string) =>
+    ({ contains: term, mode: 'insensitive' }) as const;
+  const where = {
+    ...(query.q && { title: contains(query.q) }),
+    ...(query.owner && {
+      uploader: {
+        OR: [{ email: contains(query.owner) }, { name: contains(query.owner) }]
+      }
+    })
+  } satisfies Prisma.VideoWhereInput;
+
+  const [videos, total] = await prisma.$transaction([
+    prisma.video.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        error: true,
+        durationMs: true,
+        sizeBytes: true,
+        createdAt: true,
+        uploader: { select: { email: true, name: true } }
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      skip: (query.page - 1) * ADMIN_VIDEOS_PAGE_SIZE,
+      take: ADMIN_VIDEOS_PAGE_SIZE
+    }),
+    prisma.video.count({ where })
+  ]);
+  return {
+    videos: videos.map((video) => ({
+      ...video,
+      sizeBytes: Number(video.sizeBytes)
+    })),
+    total
+  };
+}
+
 export function countSharedVideos(userId: number) {
   return prisma.video.count({
     where: {
@@ -127,9 +176,9 @@ export async function listVideoTags(videoId: string) {
 }
 
 // The video if the user can edit it (see editableBy).
-export function getVideo(id: string, userId: number) {
+export function getVideo(id: string, user: CurrentUser) {
   return prisma.video.findFirst({
-    where: { id, ...editableBy(userId) },
+    where: { id, ...editableBy(user) },
     select: { ...videoSelect, uploaderId: true }
   });
 }
@@ -193,6 +242,9 @@ export function listShareLinks(videoId: string) {
 }
 
 export type VideoSummary = Awaited<ReturnType<typeof listVideos>>[number];
+export type AdminVideoSummary = Awaited<
+  ReturnType<typeof listAllVideos>
+>['videos'][number];
 export type ShareLinkSummary = Awaited<
   ReturnType<typeof listShareLinks>
 >[number];

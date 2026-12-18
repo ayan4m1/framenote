@@ -38,12 +38,13 @@ import {
 } from '@/lib/videos';
 
 // Server actions are reachable by direct POST, so every one re-checks the
-// session and that the caller can edit the video: they uploaded it, or it's
-// shared with one of their groups. Quotas and tags belong to the uploader.
+// session and that the caller can edit the video: they uploaded it, it's
+// shared with one of their groups, or they're an admin. Quotas and tags
+// belong to the uploader.
 async function authorize(videoId: string) {
   const user = await requireUser();
   const video = await prisma.video.findFirst({
-    where: { id: videoId, ...editableBy(user.id) },
+    where: { id: videoId, ...editableBy(user) },
     select: { uploaderId: true }
   });
   return video ? { user, uploaderId: video.uploaderId } : null;

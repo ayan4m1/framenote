@@ -3,6 +3,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faChevronDown,
+  faPhotoFilm,
   faUser,
   faUserGroup,
   faUsers,
@@ -64,6 +65,9 @@ export function AdminMenu() {
         </Link>
         <Link href="/admin/users" onClick={close}>
           <FontAwesomeIcon icon={faUser} /> Users
+        </Link>
+        <Link href="/admin/videos" onClick={close}>
+          <FontAwesomeIcon icon={faPhotoFilm} /> Videos
         </Link>
       </div>
     </div>

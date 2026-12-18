@@ -67,12 +67,12 @@ async function VideoDetail({
 }) {
   const { videoId } = await params;
   const user = await requireUser();
-  const video = await getVideo(videoId, user.id);
+  const video = await getVideo(videoId, user);
   if (!video) {
     notFound();
   }
-  // Group members can edit too; deleting and choosing groups stay with the
-  // uploader, whose tags apply.
+  // Group members and admins can edit too; deleting and choosing groups stay
+  // with the uploader, whose tags apply.
   const isUploader = video.uploaderId === user.id;
   // Server actions have to be bound with .bind (not wrapped in a closure) to
   // be passed to client components.
