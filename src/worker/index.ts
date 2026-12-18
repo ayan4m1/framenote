@@ -6,6 +6,7 @@ import {
   type DeleteMediaJob,
   type ProcessVideoJob,
   type RenderClipJob,
+  type SendGroupAddedJob,
   type SendPasswordResetJob
 } from '@/lib/jobs';
 import { prisma } from '@/lib/prisma';
@@ -13,6 +14,7 @@ import { pruneRateLimits } from '@/lib/rate-limit';
 import { deleteMedia } from './jobs/deleteMedia';
 import { processVideo } from './jobs/processVideo';
 import { renderClip } from './jobs/renderClip';
+import { sendGroupAdded } from './jobs/sendGroupAdded';
 import { sendPasswordReset } from './jobs/sendPasswordReset';
 
 // Transcodes and clip renders share one pool of ffmpeg slots. Each queue can
@@ -69,6 +71,21 @@ await boss.work<SendPasswordResetJob>(
     }
   }
 );
+
+await boss.work<SendGroupAddedJob>(QUEUES.sendGroupAdded, async (jobs) => {
+  for (const job of jobs) {
+    // pg-boss records failures silently, so log both outcomes here.
+    try {
+      const info = await sendGroupAdded(job.data);
+      console.log(
+        `sent group added email to ${job.data.to} (${info.response})`
+      );
+    } catch (error) {
+      console.error(`group added email to ${job.data.to} failed`, error);
+      throw error;
+    }
+  }
+});
 
 // Expired rate-limit windows are reset on their next hit anyway; this just
 // keeps keys that are never seen again from piling up.

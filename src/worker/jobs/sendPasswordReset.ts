@@ -1,9 +1,6 @@
 import type { SendPasswordResetJob } from '@/lib/jobs';
 import { PASSWORD_RESET_TTL_MS } from '@/lib/password-reset';
-import { sendMail } from '../mail';
-
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+import { escapeHtml, sendMail } from '../mail';
 
 export async function sendPasswordReset({ to, url }: SendPasswordResetJob) {
   const minutes = PASSWORD_RESET_TTL_MS / 60_000;

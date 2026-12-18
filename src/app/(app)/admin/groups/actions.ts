@@ -59,7 +59,7 @@ export async function addGroupMember(
   if (!(await isAdmin())) {
     return forbidden;
   }
-  return addUserGroupMember(groupId, email);
+  return addUserGroupMember(groupId, email, await requireUser());
 }
 
 export async function removeGroupMember(

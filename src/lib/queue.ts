@@ -7,6 +7,7 @@ import {
   type DeleteMediaJob,
   type ProcessVideoJob,
   type RenderClipJob,
+  type SendGroupAddedJob,
   type SendPasswordResetJob
 } from '@/lib/jobs';
 
@@ -38,4 +39,8 @@ export async function enqueueDeleteMedia(data: DeleteMediaJob) {
 
 export async function enqueuePasswordReset(data: SendPasswordResetJob) {
   await (await getBoss()).send(QUEUES.sendPasswordReset, data);
+}
+
+export async function enqueueGroupAdded(data: SendGroupAddedJob) {
+  await (await getBoss()).send(QUEUES.sendGroupAdded, data);
 }

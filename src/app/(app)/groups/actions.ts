@@ -70,7 +70,7 @@ export async function addGroupMember(
   if (!attempt.allowed) {
     return { ok: false, error: tooManyAttempts([attempt], 'add member') };
   }
-  return addUserGroupMember(groupId, email);
+  return addUserGroupMember(groupId, email, await requireUser());
 }
 
 export async function removeGroupMember(

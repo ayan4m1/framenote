@@ -2,7 +2,9 @@ import 'server-only';
 import { refresh } from 'next/cache';
 import { Prisma } from '@/generated/prisma/client';
 import type { ActionResult } from '@/lib/action-result';
+import type { CurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { enqueueGroupAdded } from '@/lib/queue';
 import { emailInput, userGroupInput } from '@/lib/validation';
 
 // User group writes shared by the admin pages and members' own /groups pages.
@@ -73,9 +75,12 @@ export async function deleteUserGroup(groupId: number) {
   await prisma.userGroup.deleteMany({ where: { id: groupId } });
 }
 
+// Emails the new member, unless they were already in the group or added
+// themselves.
 export async function addUserGroupMember(
   groupId: number,
-  email: unknown
+  email: unknown,
+  addedBy: CurrentUser
 ): Promise<ActionResult> {
   const parsed = emailInput.safeParse(email);
   if (!parsed.success) {
@@ -84,19 +89,39 @@ export async function addUserGroupMember(
 
   const user = await prisma.user.findUnique({
     where: { email: parsed.data },
-    select: { id: true }
+    select: {
+      id: true,
+      email: true,
+      groups: { where: { id: groupId }, select: { id: true } }
+    }
   });
   if (!user) {
     return { ok: false, error: 'No user has that email address.' };
   }
 
   // Connecting an existing member is a no-op.
-  return write(() =>
-    prisma.userGroup.update({
+  let groupName = '';
+  const result = await write(async () => {
+    const group = await prisma.userGroup.update({
       where: { id: groupId },
-      data: { users: { connect: { id: user.id } } }
-    })
-  );
+      data: { users: { connect: { id: user.id } } },
+      select: { name: true }
+    });
+    groupName = group.name;
+  });
+  if (result.ok && user.groups.length === 0 && user.id !== addedBy.id) {
+    const url = new URL(
+      `/groups/${groupId}`,
+      process.env.PUBLIC_URL ?? 'http://localhost:3000'
+    );
+    await enqueueGroupAdded({
+      to: user.email,
+      groupName,
+      addedBy: addedBy.name ?? addedBy.email,
+      url: url.toString()
+    });
+  }
+  return result;
 }
 
 export function removeUserGroupMember(

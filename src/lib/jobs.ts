@@ -8,7 +8,8 @@ export const QUEUES = {
   renderClip: 'render-clip',
   deleteMedia: 'delete-media',
   pruneRateLimits: 'prune-rate-limits',
-  sendPasswordReset: 'send-password-reset'
+  sendPasswordReset: 'send-password-reset',
+  sendGroupAdded: 'send-group-added'
 } as const;
 
 export type ProcessVideoJob = { videoId: string };
@@ -17,6 +18,13 @@ export type RenderClipJob = { clipId: string };
 export type DeleteMediaJob = { videoId: string; clipId?: string };
 // `url` carries the reset token, so the queue keeps these jobs briefly.
 export type SendPasswordResetJob = { to: string; url: string };
+// Tells `to` that `addedBy` (a name or email) added them to `groupName`.
+export type SendGroupAddedJob = {
+  to: string;
+  groupName: string;
+  addedBy: string;
+  url: string;
+};
 
 export function createBoss(options: { maintenance: boolean }) {
   const connectionString = process.env.DATABASE_URL;
@@ -53,4 +61,5 @@ export async function ensureQueues(boss: PgBoss) {
     retentionSeconds: PASSWORD_RESET_TTL_MS / 1000,
     deleteAfterSeconds: 60
   });
+  await boss.createQueue(QUEUES.sendGroupAdded, { retryLimit: 3 });
 }
